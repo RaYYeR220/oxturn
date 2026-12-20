@@ -1,94 +1,94 @@
 {
   "house": "https://35-205-23-31.sslip.io",
-  "startedAt": "2026-12-20T17:21:03.724Z",
+  "startedAt": "2026-12-20T20:35:36.640Z",
   "timings": {
-    "welcomeMs": 3032,
-    "relayMs": 159,
-    "depositConfirmMs": 1669,
-    "depositArriveMs": 996,
-    "takeSeatMs": 655,
-    "fillMs": 30386,
+    "welcomeMs": 3034,
+    "relayMs": 197,
+    "depositConfirmMs": 999,
+    "depositArriveMs": 1412,
+    "takeSeatMs": 625,
+    "fillMs": 39736,
     "ripMs": 0,
-    "dealMs": 1003,
-    "autoPickAfterMs": 10506,
-    "draftMs": 78839,
-    "deliverAndCloseMs": 3976,
-    "onSolanaMs": null,
-    "nightMs": 174447
+    "dealMs": 953,
+    "autoPickAfterMs": 10082,
+    "draftMs": 87050,
+    "deliverAndCloseMs": 3553,
+    "onSolanaMs": 342,
+    "nightMs": 131634
   },
-  "guest": "7RUD1FbrPtfyKzfVxepFaso9uHi3KhErTPEFLqYUYA9d",
+  "guest": "jsxca2UuoJTGJZvuK3gNzCTdS8zkmZTwnX1o3gBHYu9",
   "welcome": {
     "ok": true,
     "already": false,
     "baseUsdc": "100000000",
     "signatures": {
-      "mint": "5eH1nJjYhs6cmJFSfrEy1dqTBpjWicvYm1bpKfa7A18itbH1SKC9kik1DzSpe1XD2pi64ywbR9KuSa7hr9N9AfhS",
-      "welcome": "3X89ASAqE3BXVFtkiNNFcapT1zbjtMyxPjn7wUy4EVGWttT7qGvzSfpPSzQncRSm24f9LjkwR9Vz9ew12QtXa7cK"
+      "mint": "4tnQtxWztBiVkBbDasQjAVW2hDW1zP6upjxYmxXrPaB79hnYDUsbJztKjudZCFAQBH7JDiyXesmmBpcMgjagsdh8",
+      "welcome": "w2LXTvj1QQNtwApJGPhGQewsgqWYeVodNEsbqK5iwvR6wV5gP58cQVh8ueJXNwuPKXDTHyZ2dSkGzQUzEEVRfUy"
     }
   },
   "table": {
-    "id": 1,
-    "address": "JR79N7xLsdDTHFNrBDX1qN4mtGxppC5KZTQcToejAk7"
+    "id": 2,
+    "address": "8D8xHWVXPj9R7AzxNcEW6XY9X8k8oe5NdrUk9UbQ7b14"
   },
-  "depositSig": "5CVGVpR1X4fr7p6Yiyfuv4GYUnJNFQ3eDQt3nYznb4akUk7He6as2XTLKCBSfRgJQX3XxbF1bjUJgUWA3jA3TuVE",
-  "seatSig": "554MfrupFdtLvFQZhr2UkA57j6PXqUwPfLWvNU5wSABeWc8x5jMkiVxrhthkYZAoP65P26TiHoEPhAkufAVsaVmJ",
+  "depositSig": "363WZpnxvcTwouNAg4gepzuMDw2MNAwMit298X8mpd1QhxVWoymfkdhRyPpvcLueFXWYt1F88DTtWpqmB1Z2Juge",
+  "seatSig": "5N1R41SnjfNkfSgXuspyXEZoumEFTmLKipxAnqYDadUV3SeBFP15JmvvXi36WSyTouj3GPTPMynXX4dKBoGRxKVu",
   "holdings": [
     {
-      "card": 1,
-      "symbol": "ETH",
-      "tier": "Common",
-      "sealed": true,
-      "amount": "0.00246129",
-      "value": "3804770",
-      "delivered": true,
-      "privateBalance": "0.00681685"
-    },
-    {
-      "card": 9,
-      "symbol": "ETH",
+      "card": 0,
+      "symbol": "JTO",
       "tier": "Common",
       "sealed": false,
-      "amount": "0.00236049",
-      "value": "3648949",
+      "amount": "18.494122905",
+      "value": "2788627",
       "delivered": true,
-      "privateBalance": "0.00681685"
+      "privateBalance": "42.647539153"
+    },
+    {
+      "card": 11,
+      "symbol": "JUP",
+      "tier": "Rare",
+      "sealed": true,
+      "amount": "36.189605",
+      "value": "7142089",
+      "delivered": true,
+      "privateBalance": "36.189605"
     },
     {
       "card": 18,
-      "symbol": "ETH",
+      "symbol": "JTO",
       "tier": "Common",
       "sealed": false,
-      "amount": "0.00199507",
-      "value": "3084067",
+      "amount": "24.153416248",
+      "value": "3641961",
       "delivered": true,
-      "privateBalance": "0.00681685"
+      "privateBalance": "42.647539153"
     }
   ],
   "picks": [
     {
-      "k": 2,
-      "card": 1,
+      "k": 3,
+      "card": 11,
       "auto": false,
-      "ms": 1416,
-      "sig": "3Yoa8x9zW8VgZgMs16GUMLdWPJFJ58CVUXv4jCwyRYdjEdrhK9oe3NHvArZbfhgcSMbAs96DhjSaioDfjZF5SLBq"
+      "ms": 921,
+      "sig": "3szxjLyrt4QcLU8okRWwkhzSe58SQjTun6dAyqEP17UdP9xYC7NWWsrX7VZinWR5WRxXQy5S4vDxgrzCNnAi526u"
     },
     {
-      "k": 13,
-      "card": 9,
+      "k": 12,
+      "card": 18,
       "auto": true,
       "ms": null,
-      "waitedMs": 10506
+      "waitedMs": 10082
     },
     {
-      "k": 18,
-      "card": 18,
+      "k": 19,
+      "card": 0,
       "auto": false,
-      "ms": 969,
-      "sig": "63vcp63Cg89F1JQFXqoovVZToYCfoCwe6L72DRSj4vi4aA9PTzMU3Tb8PePojKq6X5AEJV9J2v5M36trEdTXDzsx"
+      "ms": 896,
+      "sig": "QrsDDdLwBcBrJPTjVDwkFgDHEk1MUZVhbB67LEx1V8Da7PW7UQVBzSEYgXjgxkBtZjv1xw1VnjaP26xwLVqzoLK"
     }
   ],
   "eventKinds": {
-    "opened": 1,
+    "opened": 7,
     "seat": 8,
     "payment": 7,
     "ripped": 1,
@@ -99,25 +99,25 @@
     "delivered": 24,
     "closed": 1
   },
-  "eventsWithSig": "64/69",
+  "eventsWithSig": "68/75",
   "stats": {
     "before": {
-      "nightsClosed": 1,
+      "nightsClosed": 2,
       "nightsLive": 0,
       "tablesOpen": 2,
-      "tablesCreated": 3,
-      "seatsSold": 8,
-      "seatVolume": "160000000",
-      "packValueDealt": "147198277",
+      "tablesCreated": 4,
+      "seatsSold": 16,
+      "seatVolume": "320000000",
+      "packValueDealt": "294398865",
       "privatePaymentsRelayed": 0,
       "relaysIssued": 0,
       "welcomes": 8,
-      "feesCollected": "54050000",
+      "feesCollected": "82050000",
       "feeVault": "FTZ8jm1edvD6z7fLszMiQUeCDN1KAfTVZAhqMzY87Zw5",
-      "vrfRequests": 1,
-      "picks": 24,
-      "autoPicks": 1,
-      "cardsDelivered": 24,
+      "vrfRequests": 2,
+      "picks": 48,
+      "autoPicks": 2,
+      "cardsDelivered": 48,
       "present": 0,
       "latencyMs": {
         "pick": null,
@@ -131,35 +131,35 @@
       }
     },
     "after": {
-      "nightsClosed": 2,
+      "nightsClosed": 3,
       "nightsLive": 0,
       "tablesOpen": 2,
-      "tablesCreated": 4,
-      "seatsSold": 16,
-      "seatVolume": "320000000",
-      "packValueDealt": "294397458",
+      "tablesCreated": 5,
+      "seatsSold": 24,
+      "seatVolume": "480000000",
+      "packValueDealt": "441597295",
       "privatePaymentsRelayed": 8,
       "relaysIssued": 1,
       "welcomes": 9,
-      "feesCollected": "58050000",
+      "feesCollected": "86050000",
       "feeVault": "FTZ8jm1edvD6z7fLszMiQUeCDN1KAfTVZAhqMzY87Zw5",
-      "vrfRequests": 2,
-      "picks": 48,
-      "autoPicks": 2,
-      "cardsDelivered": 48,
+      "vrfRequests": 3,
+      "picks": 72,
+      "autoPicks": 3,
+      "cardsDelivered": 72,
       "present": 1,
       "latencyMs": {
-        "pick": 470,
+        "pick": 522,
         "autoPick": null,
-        "takeSeat": 529,
-        "depositConfirm": 1049,
-        "depositArrive": 1280,
-        "deal": 536,
-        "deliver": 697,
-        "rip": 709
+        "takeSeat": 923,
+        "depositConfirm": 1067,
+        "depositArrive": 1268,
+        "deal": 594,
+        "deliver": 870,
+        "rip": 710
       }
     }
   },
   "ok": true,
-  "finishedAt": "2026-12-20T17:24:09.870Z"
+  "finishedAt": "2026-12-20T20:37:59.655Z"
 }

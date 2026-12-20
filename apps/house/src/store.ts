@@ -15,7 +15,7 @@ export type EventKind =
   | "dealt"
   | "sealed"
   | "referee"
-  | "opened"
+  | "slab"
   | "pick"
   | "delivered"
   | "closed"

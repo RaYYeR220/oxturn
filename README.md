@@ -39,10 +39,10 @@ From the end-to-end run on devnet ([`results/e2e-latest.json`](results/e2e-lates
 <!-- numbers:night -->
 - Seat paid by a MagicBlock private payment: confirmed on Solana in a median 878 ms, in the player's private rollup balance 1521 ms later, seat taken in 450 ms.
 - Platform fee: $4.00 to the fee vault for one 8-seat table (2.5% of each seat).
-- Eighth seat → VRF seed inside the enclave: already in by the time the table read back; pack dealt in 1003 ms.
+- Eighth seat → VRF seed inside the enclave: already in by the time the table read back; pack dealt in 953 ms.
 - A pick confirms in a median 450 ms (24 picks, 10 s clock, zero fees).
 - A seat that ran out of time was picked for by the table's Hydra referee crank within 194 rollup blocks of its deadline; the House's own timed-out pick was refused (inside the grace period).
-- Whole night, guest's view (smoke run): 174.4 s from seat to closed.
+- Whole night, guest's view (smoke run): 131.6 s from seat to closed; the closed table was readable on Solana 342 ms after close.
 - Re-derived from the published seed: cards ✓, seat order ✓, salt ✓, commitment ✓; 11/11 attacks refused.
 <!-- /numbers:night -->
 

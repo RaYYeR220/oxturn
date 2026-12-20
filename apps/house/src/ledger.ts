@@ -229,7 +229,7 @@ function diff(id: number, prev: TableView, next: TableView) {
     if (!c.sealed || !c.revealed || prev.cards[i].revealed || c.pickedBy === NONE) return;
     const player = next.seats[c.pickedBy]?.toBase58();
     store.emit({
-      kind: "opened",
+      kind: "slab",
       table: id,
       layer: "rollup",
       sig: known.get(`open:${id}:${i}`) ?? null,
