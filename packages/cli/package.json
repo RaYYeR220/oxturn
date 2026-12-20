@@ -1,0 +1,11 @@
+{
+  "name": "@oxturn/cli",
+  "version": "0.1.0",
+  "description": "Oxturn on the command line: watch tables and verify any closed draft night",
+  "license": "MIT",
+  "type": "module",
+  "bin": { "oxturn": "src/main.ts" },
+  "scripts": { "start": "tsx src/main.ts" },
+  "dependencies": { "@oxturn/sdk": "*", "@solana/web3.js": "1.98.4" },
+  "devDependencies": { "tsx": "^4.20.0" }
+}
