@@ -1,0 +1,17 @@
+{
+  "name": "oxturn",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "test": "npm run test -w @oxturn/sdk",
+    "typecheck": "tsc -p packages/sdk --noEmit"
+  },
+  "devDependencies": {
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0"
+  },
+  "type": "module"
+}

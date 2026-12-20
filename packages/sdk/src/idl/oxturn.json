@@ -1,0 +1,2722 @@
+{
+  "address": "f4jSQGxyU92x989VenJNzZN2n34vTEmaJXpWi7VyPob",
+  "metadata": {
+    "name": "oxturn",
+    "version": "0.1.0",
+    "spec": "0.1.0",
+    "description": "Draft night: eight seats chip in for one sealed pack, then snake-draft it inside a private rollup"
+  },
+  "instructions": [
+    {
+      "name": "auto_pick",
+      "docs": [
+        "When the clock runs out, anyone can make the pick for the seat: the best",
+        "face-up card, or a slab if none is left."
+      ],
+      "discriminator": [
+        25,
+        236,
+        39,
+        19,
+        231,
+        148,
+        252,
+        166
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "signer": true
+        },
+        {
+          "name": "table",
+          "writable": true
+        },
+        {
+          "name": "seal",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  101,
+                  97,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "table"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "cancel_table",
+      "docs": [
+        "Refunds every seat of a table that never filled: the House can do it any",
+        "time, anyone else after the table has waited `CANCEL_AFTER_SECS`.",
+        "remaining_accounts: each seated player's USDC account, in seat order."
+      ],
+      "discriminator": [
+        242,
+        161,
+        251,
+        74,
+        29,
+        143,
+        155,
+        203
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "signer": true
+        },
+        {
+          "name": "house",
+          "relations": [
+            "table"
+          ]
+        },
+        {
+          "name": "table",
+          "writable": true
+        },
+        {
+          "name": "table_usdc",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "chip_in",
+      "docs": [
+        "Rides along with a seat's private payment on Solana: names the table the",
+        "money is for. Writes nothing; the seat itself is taken in the rollup."
+      ],
+      "discriminator": [
+        82,
+        149,
+        114,
+        95,
+        49,
+        69,
+        224,
+        202
+      ],
+      "accounts": [
+        {
+          "name": "player",
+          "signer": true
+        },
+        {
+          "name": "house"
+        }
+      ],
+      "args": [
+        {
+          "name": "table_id",
+          "type": "u64"
+        },
+        {
+          "name": "amount",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "close_night",
+      "docs": [
+        "Opens the seal for everyone (seed and salt), then commits the finished",
+        "night to Solana and hands the table back for good. Permissionless."
+      ],
+      "discriminator": [
+        76,
+        105,
+        254,
+        246,
+        212,
+        23,
+        119,
+        172
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "table",
+          "writable": true
+        },
+        {
+          "name": "seal",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  101,
+                  97,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "table"
+              }
+            ]
+          }
+        },
+        {
+          "name": "magic_program",
+          "address": "Magic11111111111111111111111111111111111111"
+        },
+        {
+          "name": "magic_context",
+          "writable": true,
+          "address": "MagicContext1111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "deal",
+      "docs": [
+        "Deals the pack from the seed at live prices and starts the first pick.",
+        "The cards come out of the House's stock as reservations; the seat money",
+        "goes to the House. Permissionless.",
+        "remaining_accounts: feed × SLOTS, pool token account × SLOTS (catalogue order)."
+      ],
+      "discriminator": [
+        128,
+        0,
+        138,
+        208,
+        72,
+        249,
+        203,
+        239
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "signer": true
+        },
+        {
+          "name": "house",
+          "relations": [
+            "table"
+          ]
+        },
+        {
+          "name": "table",
+          "writable": true
+        },
+        {
+          "name": "seal",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  101,
+                  97,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "table"
+              }
+            ]
+          }
+        },
+        {
+          "name": "pool",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  111,
+                  111,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "house"
+              }
+            ]
+          }
+        },
+        {
+          "name": "table_usdc",
+          "writable": true
+        },
+        {
+          "name": "house_usdc",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "delegate_pool",
+      "docs": [
+        "Hands the stock ledger to the private rollup."
+      ],
+      "discriminator": [
+        209,
+        44,
+        8,
+        221,
+        183,
+        173,
+        33,
+        244
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "house"
+          ]
+        },
+        {
+          "name": "house"
+        },
+        {
+          "name": "buffer_pool",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  117,
+                  102,
+                  102,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "pool"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                9,
+                192,
+                74,
+                73,
+                41,
+                226,
+                102,
+                136,
+                192,
+                95,
+                24,
+                103,
+                211,
+                20,
+                105,
+                72,
+                183,
+                52,
+                12,
+                52,
+                223,
+                32,
+                62,
+                204,
+                135,
+                124,
+                20,
+                205,
+                73,
+                111,
+                75,
+                166
+              ]
+            }
+          }
+        },
+        {
+          "name": "delegation_record_pool",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  108,
+                  101,
+                  103,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "pool"
+              }
+            ],
+            "program": {
+              "kind": "account",
+              "path": "delegation_program"
+            }
+          }
+        },
+        {
+          "name": "delegation_metadata_pool",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  108,
+                  101,
+                  103,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110,
+                  45,
+                  109,
+                  101,
+                  116,
+                  97,
+                  100,
+                  97,
+                  116,
+                  97
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "pool"
+              }
+            ],
+            "program": {
+              "kind": "account",
+              "path": "delegation_program"
+            }
+          }
+        },
+        {
+          "name": "pool",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  111,
+                  111,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "house"
+              }
+            ]
+          }
+        },
+        {
+          "name": "validator"
+        },
+        {
+          "name": "owner_program",
+          "address": "f4jSQGxyU92x989VenJNzZN2n34vTEmaJXpWi7VyPob"
+        },
+        {
+          "name": "delegation_program",
+          "address": "DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "delegate_table",
+      "docs": [
+        "Hands the table and its seal to the private rollup."
+      ],
+      "discriminator": [
+        161,
+        66,
+        67,
+        113,
+        58,
+        219,
+        238,
+        170
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "house"
+        },
+        {
+          "name": "buffer_table",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  117,
+                  102,
+                  102,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "table"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                9,
+                192,
+                74,
+                73,
+                41,
+                226,
+                102,
+                136,
+                192,
+                95,
+                24,
+                103,
+                211,
+                20,
+                105,
+                72,
+                183,
+                52,
+                12,
+                52,
+                223,
+                32,
+                62,
+                204,
+                135,
+                124,
+                20,
+                205,
+                73,
+                111,
+                75,
+                166
+              ]
+            }
+          }
+        },
+        {
+          "name": "delegation_record_table",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  108,
+                  101,
+                  103,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "table"
+              }
+            ],
+            "program": {
+              "kind": "account",
+              "path": "delegation_program"
+            }
+          }
+        },
+        {
+          "name": "delegation_metadata_table",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  108,
+                  101,
+                  103,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110,
+                  45,
+                  109,
+                  101,
+                  116,
+                  97,
+                  100,
+                  97,
+                  116,
+                  97
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "table"
+              }
+            ],
+            "program": {
+              "kind": "account",
+              "path": "delegation_program"
+            }
+          }
+        },
+        {
+          "name": "table",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  116,
+                  97,
+                  98,
+                  108,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "house"
+              },
+              {
+                "kind": "arg",
+                "path": "id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "buffer_seal",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  117,
+                  102,
+                  102,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "seal"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                9,
+                192,
+                74,
+                73,
+                41,
+                226,
+                102,
+                136,
+                192,
+                95,
+                24,
+                103,
+                211,
+                20,
+                105,
+                72,
+                183,
+                52,
+                12,
+                52,
+                223,
+                32,
+                62,
+                204,
+                135,
+                124,
+                20,
+                205,
+                73,
+                111,
+                75,
+                166
+              ]
+            }
+          }
+        },
+        {
+          "name": "delegation_record_seal",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  108,
+                  101,
+                  103,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "seal"
+              }
+            ],
+            "program": {
+              "kind": "account",
+              "path": "delegation_program"
+            }
+          }
+        },
+        {
+          "name": "delegation_metadata_seal",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  108,
+                  101,
+                  103,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110,
+                  45,
+                  109,
+                  101,
+                  116,
+                  97,
+                  100,
+                  97,
+                  116,
+                  97
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "seal"
+              }
+            ],
+            "program": {
+              "kind": "account",
+              "path": "delegation_program"
+            }
+          }
+        },
+        {
+          "name": "seal",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  101,
+                  97,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "table"
+              }
+            ]
+          }
+        },
+        {
+          "name": "validator"
+        },
+        {
+          "name": "owner_program",
+          "address": "f4jSQGxyU92x989VenJNzZN2n34vTEmaJXpWi7VyPob"
+        },
+        {
+          "name": "delegation_program",
+          "address": "DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "id",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "deliver",
+      "docs": [
+        "Moves a picked card's tokens from the House stock to the seat that took",
+        "it. Permissionless."
+      ],
+      "discriminator": [
+        250,
+        131,
+        222,
+        57,
+        211,
+        229,
+        209,
+        147
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "signer": true
+        },
+        {
+          "name": "house",
+          "relations": [
+            "table"
+          ]
+        },
+        {
+          "name": "table",
+          "writable": true
+        },
+        {
+          "name": "pool",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  111,
+                  111,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "house"
+              }
+            ]
+          }
+        },
+        {
+          "name": "pool_ata",
+          "writable": true
+        },
+        {
+          "name": "player_ata",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": [
+        {
+          "name": "card",
+          "type": "u8"
+        }
+      ]
+    },
+    {
+      "name": "init_house",
+      "docs": [
+        "Creates the House and its private stock ledger."
+      ],
+      "discriminator": [
+        179,
+        199,
+        91,
+        87,
+        163,
+        192,
+        163,
+        183
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "house",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  104,
+                  111,
+                  117,
+                  115,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "authority"
+              }
+            ]
+          }
+        },
+        {
+          "name": "pool",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  111,
+                  111,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "house"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "usdc_mint",
+          "type": "pubkey"
+        },
+        {
+          "name": "validator",
+          "type": "pubkey"
+        },
+        {
+          "name": "catalogue",
+          "type": {
+            "array": [
+              {
+                "defined": {
+                  "name": "CatalogueEntry"
+                }
+              },
+              10
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "leave_seat",
+      "docs": [
+        "Leaves a table that hasn't filled; the seat price goes back."
+      ],
+      "discriminator": [
+        108,
+        242,
+        177,
+        6,
+        45,
+        227,
+        145,
+        142
+      ],
+      "accounts": [
+        {
+          "name": "player",
+          "signer": true
+        },
+        {
+          "name": "house",
+          "relations": [
+            "table"
+          ]
+        },
+        {
+          "name": "table",
+          "writable": true
+        },
+        {
+          "name": "player_usdc",
+          "writable": true
+        },
+        {
+          "name": "table_usdc",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "on_rip",
+      "docs": [
+        "VRF callback: the seed goes into the seal, never the public table."
+      ],
+      "discriminator": [
+        33,
+        200,
+        243,
+        202,
+        153,
+        174,
+        240,
+        72
+      ],
+      "accounts": [
+        {
+          "name": "vrf_program_identity",
+          "signer": true,
+          "address": "2cfn5PXby62Q6mACv5z6VJ4mWAUeAeScKoR1fT8HtjzK"
+        },
+        {
+          "name": "table",
+          "writable": true
+        },
+        {
+          "name": "seal",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  101,
+                  97,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "table"
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "randomness",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "open_table",
+      "docs": [
+        "The House opens a table: seat price, the pack's return and the pick clock",
+        "are fixed here and never change."
+      ],
+      "discriminator": [
+        251,
+        98,
+        127,
+        54,
+        103,
+        12,
+        106,
+        246
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "house"
+          ]
+        },
+        {
+          "name": "house",
+          "writable": true
+        },
+        {
+          "name": "table",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  116,
+                  97,
+                  98,
+                  108,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "house"
+              },
+              {
+                "kind": "account",
+                "path": "house.tables_created",
+                "account": "House"
+              }
+            ]
+          }
+        },
+        {
+          "name": "seal",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  101,
+                  97,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "table"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "seat_price",
+          "type": "u64"
+        },
+        {
+          "name": "rtp_bps",
+          "type": "u16"
+        },
+        {
+          "name": "pick_slots",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "pick",
+      "docs": [
+        "The seat on the clock takes a card. A slab opens the moment it is picked."
+      ],
+      "discriminator": [
+        245,
+        194,
+        203,
+        3,
+        198,
+        81,
+        178,
+        103
+      ],
+      "accounts": [
+        {
+          "name": "player",
+          "signer": true
+        },
+        {
+          "name": "table",
+          "writable": true
+        },
+        {
+          "name": "seal",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  101,
+                  97,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "table"
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "card",
+          "type": "u8"
+        }
+      ]
+    },
+    {
+      "name": "pool_permission",
+      "docs": [
+        "Makes the stock ledger unreadable: no members, only the program sees it."
+      ],
+      "discriminator": [
+        155,
+        90,
+        206,
+        70,
+        95,
+        186,
+        195,
+        110
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "pool",
+          "writable": true
+        },
+        {
+          "name": "permission",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  101,
+                  114,
+                  109,
+                  105,
+                  115,
+                  115,
+                  105,
+                  111,
+                  110,
+                  58
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "pool"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                136,
+                161,
+                10,
+                196,
+                33,
+                152,
+                1,
+                214,
+                246,
+                106,
+                29,
+                60,
+                6,
+                152,
+                192,
+                102,
+                169,
+                175,
+                212,
+                217,
+                180,
+                252,
+                231,
+                71,
+                151,
+                141,
+                209,
+                5,
+                168,
+                212,
+                103,
+                82
+              ]
+            }
+          }
+        },
+        {
+          "name": "permission_program",
+          "address": "ACLseoPoyC3cBqoUtkbjZ4aDrkurZW86v19pXz2XQnp1"
+        },
+        {
+          "name": "ephemeral_vault",
+          "writable": true,
+          "address": "MagicVau1t999999999999999999999999999999999"
+        },
+        {
+          "name": "magic_program",
+          "address": "Magic11111111111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "post_seal",
+      "docs": [
+        "Posts the dealt table, commitment included, to Solana before the draft",
+        "gets far. Permissionless."
+      ],
+      "discriminator": [
+        78,
+        40,
+        181,
+        166,
+        235,
+        250,
+        242,
+        205
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "table",
+          "writable": true
+        },
+        {
+          "name": "magic_program",
+          "address": "Magic11111111111111111111111111111111111111"
+        },
+        {
+          "name": "magic_context",
+          "writable": true,
+          "address": "MagicContext1111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "process_undelegation",
+      "discriminator": [
+        196,
+        28,
+        41,
+        206,
+        48,
+        37,
+        51,
+        167
+      ],
+      "accounts": [
+        {
+          "name": "base_account",
+          "writable": true
+        },
+        {
+          "name": "buffer",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  117,
+                  110,
+                  100,
+                  101,
+                  108,
+                  101,
+                  103,
+                  97,
+                  116,
+                  101,
+                  45,
+                  98,
+                  117,
+                  102,
+                  102,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "base_account"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                181,
+                183,
+                0,
+                225,
+                242,
+                87,
+                58,
+                192,
+                204,
+                6,
+                34,
+                1,
+                52,
+                74,
+                207,
+                151,
+                184,
+                53,
+                6,
+                235,
+                140,
+                229,
+                25,
+                152,
+                204,
+                98,
+                126,
+                24,
+                147,
+                128,
+                167,
+                62
+              ]
+            }
+          }
+        },
+        {
+          "name": "payer",
+          "writable": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "account_seeds",
+          "type": {
+            "vec": "bytes"
+          }
+        }
+      ]
+    },
+    {
+      "name": "seal_permission",
+      "docs": [
+        "Locks the seal with no reader at all. Nobody, the House included, can see",
+        "the pack before it is dealt or the slabs before they are picked."
+      ],
+      "discriminator": [
+        37,
+        35,
+        209,
+        187,
+        78,
+        161,
+        183,
+        183
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "table",
+          "writable": true
+        },
+        {
+          "name": "seal",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  101,
+                  97,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "table"
+              }
+            ]
+          }
+        },
+        {
+          "name": "permission",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  101,
+                  114,
+                  109,
+                  105,
+                  115,
+                  115,
+                  105,
+                  111,
+                  110,
+                  58
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "seal"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                136,
+                161,
+                10,
+                196,
+                33,
+                152,
+                1,
+                214,
+                246,
+                106,
+                29,
+                60,
+                6,
+                152,
+                192,
+                102,
+                169,
+                175,
+                212,
+                217,
+                180,
+                252,
+                231,
+                71,
+                151,
+                141,
+                209,
+                5,
+                168,
+                212,
+                103,
+                82
+              ]
+            }
+          }
+        },
+        {
+          "name": "permission_program",
+          "address": "ACLseoPoyC3cBqoUtkbjZ4aDrkurZW86v19pXz2XQnp1"
+        },
+        {
+          "name": "ephemeral_vault",
+          "writable": true,
+          "address": "MagicVau1t999999999999999999999999999999999"
+        },
+        {
+          "name": "magic_program",
+          "address": "Magic11111111111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "set_catalogue",
+      "docs": [
+        "Switches catalogue entries on or off, or fills empty slots. A token that",
+        "is already listed never changes, so cards dealt from it always deliver."
+      ],
+      "discriminator": [
+        20,
+        181,
+        187,
+        92,
+        11,
+        136,
+        55,
+        166
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true,
+          "relations": [
+            "house"
+          ]
+        },
+        {
+          "name": "house",
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "catalogue",
+          "type": {
+            "array": [
+              {
+                "defined": {
+                  "name": "CatalogueEntry"
+                }
+              },
+              10
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "take_seat",
+      "docs": [
+        "Takes a seat: the seat price moves from the player's private balance into",
+        "the table. The eighth seat asks the VRF oracle, inside the enclave, for",
+        "the seed that rips the pack."
+      ],
+      "discriminator": [
+        7,
+        166,
+        54,
+        232,
+        71,
+        160,
+        121,
+        122
+      ],
+      "accounts": [
+        {
+          "name": "player",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "house",
+          "relations": [
+            "table"
+          ]
+        },
+        {
+          "name": "table",
+          "writable": true
+        },
+        {
+          "name": "seal",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  101,
+                  97,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "table"
+              }
+            ]
+          }
+        },
+        {
+          "name": "seal_permission",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  101,
+                  114,
+                  109,
+                  105,
+                  115,
+                  115,
+                  105,
+                  111,
+                  110,
+                  58
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "seal"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                136,
+                161,
+                10,
+                196,
+                33,
+                152,
+                1,
+                214,
+                246,
+                106,
+                29,
+                60,
+                6,
+                152,
+                192,
+                102,
+                169,
+                175,
+                212,
+                217,
+                180,
+                252,
+                231,
+                71,
+                151,
+                141,
+                209,
+                5,
+                168,
+                212,
+                103,
+                82
+              ]
+            }
+          }
+        },
+        {
+          "name": "player_usdc",
+          "writable": true
+        },
+        {
+          "name": "table_usdc",
+          "writable": true
+        },
+        {
+          "name": "oracle_queue",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "program_identity",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  105,
+                  100,
+                  101,
+                  110,
+                  116,
+                  105,
+                  116,
+                  121
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "vrf_program",
+          "address": "Vrf1RNUjXmQGjmQrQLvJHs9SNkvDJEsRVFPkfSQUwGz"
+        },
+        {
+          "name": "slot_hashes",
+          "address": "SysvarS1otHashes111111111111111111111111111"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "client_seed",
+          "type": "u8"
+        }
+      ]
+    }
+  ],
+  "accounts": [
+    {
+      "name": "House",
+      "discriminator": [
+        21,
+        145,
+        94,
+        109,
+        254,
+        199,
+        210,
+        151
+      ]
+    },
+    {
+      "name": "Pool",
+      "discriminator": [
+        241,
+        154,
+        109,
+        4,
+        17,
+        177,
+        109,
+        188
+      ]
+    },
+    {
+      "name": "Seal",
+      "discriminator": [
+        162,
+        149,
+        250,
+        10,
+        100,
+        125,
+        36,
+        168
+      ]
+    },
+    {
+      "name": "Table",
+      "discriminator": [
+        34,
+        100,
+        138,
+        97,
+        236,
+        129,
+        230,
+        112
+      ]
+    }
+  ],
+  "events": [
+    {
+      "name": "ChippedIn",
+      "discriminator": [
+        85,
+        90,
+        236,
+        213,
+        175,
+        42,
+        178,
+        23
+      ]
+    },
+    {
+      "name": "Closed",
+      "discriminator": [
+        50,
+        31,
+        87,
+        155,
+        135,
+        220,
+        195,
+        239
+      ]
+    },
+    {
+      "name": "Dealt",
+      "discriminator": [
+        92,
+        131,
+        196,
+        133,
+        190,
+        108,
+        28,
+        47
+      ]
+    },
+    {
+      "name": "Picked",
+      "discriminator": [
+        171,
+        128,
+        93,
+        55,
+        122,
+        245,
+        64,
+        29
+      ]
+    },
+    {
+      "name": "SeatTaken",
+      "discriminator": [
+        175,
+        78,
+        124,
+        103,
+        251,
+        182,
+        225,
+        198
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "NotHouseAuthority",
+      "msg": "Only the House authority can do this"
+    },
+    {
+      "code": 6001,
+      "name": "WrongStatus",
+      "msg": "The table is not in the right state for this"
+    },
+    {
+      "code": 6002,
+      "name": "TableFull",
+      "msg": "Every seat is taken"
+    },
+    {
+      "code": 6003,
+      "name": "AlreadySeated",
+      "msg": "You already hold a seat at this table"
+    },
+    {
+      "code": 6004,
+      "name": "NotSeated",
+      "msg": "You don't hold a seat at this table"
+    },
+    {
+      "code": 6005,
+      "name": "NotYourPick",
+      "msg": "It's not your pick"
+    },
+    {
+      "code": 6006,
+      "name": "CardTaken",
+      "msg": "That card is already taken"
+    },
+    {
+      "code": 6007,
+      "name": "BadCard",
+      "msg": "No such card"
+    },
+    {
+      "code": 6008,
+      "name": "ClockRunning",
+      "msg": "The pick clock hasn't run out"
+    },
+    {
+      "code": 6009,
+      "name": "BadAccounts",
+      "msg": "Wrong or unexpected accounts"
+    },
+    {
+      "code": 6010,
+      "name": "BadParams",
+      "msg": "Seat price, return or clock outside allowed bounds"
+    },
+    {
+      "code": 6011,
+      "name": "BadCatalogue",
+      "msg": "Catalogue entry invalid"
+    },
+    {
+      "code": 6012,
+      "name": "PoolTooSmall",
+      "msg": "The pool can't cover this pack"
+    },
+    {
+      "code": 6013,
+      "name": "NoTokenFits",
+      "msg": "No catalogue token can carry this card"
+    },
+    {
+      "code": 6014,
+      "name": "Overflow",
+      "msg": "Arithmetic overflow"
+    },
+    {
+      "code": 6015,
+      "name": "OracleWrongFeed",
+      "msg": "Oracle feed doesn't match the catalogue"
+    },
+    {
+      "code": 6016,
+      "name": "OracleUnverified",
+      "msg": "Oracle update not verified"
+    },
+    {
+      "code": 6017,
+      "name": "OracleStale",
+      "msg": "Oracle price is stale"
+    },
+    {
+      "code": 6018,
+      "name": "OracleBadValue",
+      "msg": "Oracle price out of range"
+    },
+    {
+      "code": 6019,
+      "name": "NotSealed",
+      "msg": "The seal must be private first"
+    },
+    {
+      "code": 6020,
+      "name": "WrongValidator",
+      "msg": "Tables run on the House's private-rollup validator only"
+    },
+    {
+      "code": 6021,
+      "name": "AlreadyDelivered",
+      "msg": "Card already delivered"
+    },
+    {
+      "code": 6022,
+      "name": "NotPicked",
+      "msg": "Card not picked yet"
+    },
+    {
+      "code": 6023,
+      "name": "NotDelivered",
+      "msg": "Not every card is delivered"
+    },
+    {
+      "code": 6024,
+      "name": "TooEarly",
+      "msg": "Too early to cancel"
+    }
+  ],
+  "types": [
+    {
+      "name": "Card",
+      "docs": [
+        "A card as the table shows it. A sealed card reads `slot = NONE`, `tier = NONE`,",
+        "`amount = value = 0` until someone picks it."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "slot",
+            "type": "u8"
+          },
+          {
+            "name": "tier",
+            "type": "u8"
+          },
+          {
+            "name": "sealed",
+            "type": "bool"
+          },
+          {
+            "name": "revealed",
+            "docs": [
+              "Contents visible: face up from the deal, or a slab that has been picked."
+            ],
+            "type": "bool"
+          },
+          {
+            "name": "picked_by",
+            "docs": [
+              "Seat index that picked it, or NONE."
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "pick_no",
+            "docs": [
+              "0-based pick number, or NONE."
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "delivered",
+            "type": "bool"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "value",
+            "docs": [
+              "Micro-dollars at the deal prices."
+            ],
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "CatalogueEntry",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "feed",
+            "docs": [
+              "MagicBlock oracle feed account."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "decimals",
+            "type": "u8"
+          },
+          {
+            "name": "expo",
+            "docs": [
+              "Magnitude of the feed-list exponent (price = raw / 10^expo)."
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "kind",
+            "type": "u8"
+          },
+          {
+            "name": "active",
+            "type": "bool"
+          },
+          {
+            "name": "symbol",
+            "type": {
+              "array": [
+                "u8",
+                8
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "ChippedIn",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "house",
+            "type": "pubkey"
+          },
+          {
+            "name": "table_id",
+            "type": "u64"
+          },
+          {
+            "name": "player",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Closed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "table",
+            "type": "pubkey"
+          },
+          {
+            "name": "id",
+            "type": "u64"
+          },
+          {
+            "name": "seed",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "salt",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Dealt",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "table",
+            "type": "pubkey"
+          },
+          {
+            "name": "id",
+            "type": "u64"
+          },
+          {
+            "name": "pack_value",
+            "type": "u64"
+          },
+          {
+            "name": "slabs_value",
+            "type": "u64"
+          },
+          {
+            "name": "commitment",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "House",
+      "docs": [
+        "The pack shop: what tokens it can deal, and where its tables run."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "usdc_mint",
+            "docs": [
+              "What seats are paid in."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "validator",
+            "docs": [
+              "The private-rollup (TEE) validator tables and the pool are delegated to."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "catalogue",
+            "type": {
+              "array": [
+                {
+                  "defined": {
+                    "name": "CatalogueEntry"
+                  }
+                },
+                10
+              ]
+            }
+          },
+          {
+            "name": "tables_created",
+            "type": "u64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "pool_bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Picked",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "table",
+            "type": "pubkey"
+          },
+          {
+            "name": "id",
+            "type": "u64"
+          },
+          {
+            "name": "pick_no",
+            "type": "u8"
+          },
+          {
+            "name": "seat",
+            "type": "u8"
+          },
+          {
+            "name": "card",
+            "type": "u8"
+          },
+          {
+            "name": "slot",
+            "type": "u8"
+          },
+          {
+            "name": "tier",
+            "type": "u8"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "value",
+            "type": "u64"
+          },
+          {
+            "name": "was_sealed",
+            "type": "bool"
+          },
+          {
+            "name": "auto",
+            "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Pool",
+      "docs": [
+        "The House's private stock ledger. Tokens sit in the pool's own accounts in",
+        "the rollup; a dealt card is a reservation against them until it is delivered."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "house",
+            "type": "pubkey"
+          },
+          {
+            "name": "reserved",
+            "type": {
+              "array": [
+                "u64",
+                10
+              ]
+            }
+          },
+          {
+            "name": "private",
+            "docs": [
+              "Set once the ledger's no-reader permission exists."
+            ],
+            "type": "bool"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Seal",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "table",
+            "type": "pubkey"
+          },
+          {
+            "name": "seed",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "seeded",
+            "type": "bool"
+          },
+          {
+            "name": "salt",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "cards",
+            "type": {
+              "array": [
+                {
+                  "defined": {
+                    "name": "SealCard"
+                  }
+                },
+                24
+              ]
+            }
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SealCard",
+      "docs": [
+        "What the slabs hold. No reader: only the program, inside the enclave."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "slot",
+            "type": "u8"
+          },
+          {
+            "name": "tier",
+            "type": "u8"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "value",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SeatTaken",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "table",
+            "type": "pubkey"
+          },
+          {
+            "name": "id",
+            "type": "u64"
+          },
+          {
+            "name": "seat",
+            "type": "u8"
+          },
+          {
+            "name": "player",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Table",
+      "docs": [
+        "One draft night. Public: everything a seat needs to pick, nothing about what",
+        "the slabs hold."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "house",
+            "type": "pubkey"
+          },
+          {
+            "name": "id",
+            "type": "u64"
+          },
+          {
+            "name": "status",
+            "type": "u8"
+          },
+          {
+            "name": "seat_price",
+            "docs": [
+              "USDC base units per seat."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "rtp_bps",
+            "docs": [
+              "The pack is worth this share of the seats, in basis points."
+            ],
+            "type": "u16"
+          },
+          {
+            "name": "pick_slots",
+            "docs": [
+              "Pick clock, in rollup blocks."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "seats",
+            "type": {
+              "array": [
+                "pubkey",
+                8
+              ]
+            }
+          },
+          {
+            "name": "seats_taken",
+            "type": "u8"
+          },
+          {
+            "name": "order",
+            "docs": [
+              "`order[i]` = seat that picks i-th in round one (VRF)."
+            ],
+            "type": {
+              "array": [
+                "u8",
+                8
+              ]
+            }
+          },
+          {
+            "name": "picks_made",
+            "type": "u8"
+          },
+          {
+            "name": "clock_start",
+            "docs": [
+              "Slot the current pick's clock started, and when it runs out."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "deadline",
+            "type": "u64"
+          },
+          {
+            "name": "cards",
+            "type": {
+              "array": [
+                {
+                  "defined": {
+                    "name": "Card"
+                  }
+                },
+                24
+              ]
+            }
+          },
+          {
+            "name": "pack_value",
+            "docs": [
+              "Micro-dollar value of the whole pack and of the slabs together, at the deal."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "slabs_value",
+            "type": "u64"
+          },
+          {
+            "name": "deal_prices",
+            "docs": [
+              "Raw oracle prices the pack was priced at, by catalogue slot."
+            ],
+            "type": {
+              "array": [
+                "u64",
+                10
+              ]
+            }
+          },
+          {
+            "name": "deal_slot",
+            "type": "u64"
+          },
+          {
+            "name": "commitment",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "seed",
+            "docs": [
+              "Published when the night closes."
+            ],
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "salt",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "delivered",
+            "type": "u8"
+          },
+          {
+            "name": "auto_picks",
+            "type": "u8"
+          },
+          {
+            "name": "created_at",
+            "type": "i64"
+          },
+          {
+            "name": "closed_slot",
+            "type": "u64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "seal_bump",
+            "type": "u8"
+          }
+        ]
+      }
+    }
+  ]
+}
