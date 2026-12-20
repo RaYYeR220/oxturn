@@ -5,6 +5,8 @@
 //! once the night closes), the prices the table posted at the deal and the
 //! catalogue, anyone can re-derive every card, every slab and the seat order.
 
+use alloc::vec::Vec;
+
 use crate::constants::*;
 use crate::oracle::{amount_for_value, value_micros};
 use crate::rng::Stream;

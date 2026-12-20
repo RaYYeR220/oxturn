@@ -26,13 +26,13 @@ No wallet, no install, no faucet. Your browser gets a guest key and $100 of test
 
 ## 3. Addresses for the on-chain check
 
-- Program: `8HRJpdHjjT5Y6rHCJy2mPjY7BoECZyTF1XMBScbbMXBH` — delegations, VRF requests, private payments (each seat payment carries a `chip_in` instruction of this program).
+- Program: `9ypdPAJuErLwwxM4StV4bKrpkqVxqyHGNbERxxeZG2CR` — delegations, VRF requests, private payments (each seat payment carries a `chip_in` instruction of this program).
 - Relayer / fee payer: `MxkbjWpF3RRrk1yaAUjwqCLQpGz8ewTJu65WnWsnJt6` — co-signs every seat's private payment and every withdrawal.
 - Fee vault (`platformFeeAccount`, USDC token account): `FTZ8jm1edvD6z7fLszMiQUeCDN1KAfTVZAhqMzY87Zw5` — every seat pays 2.5% into it.
 
 ## 4. Where the code is
 
-- `programs/oxturn/src/lib.rs` — the instructions; `pack.rs` — the draw.
+- `programs/oxturn/src/instructions/` — the instructions (Pinocchio); `pack.rs` — the draw; `checks.rs` — every account check. `programs/oxturn-anchor` is the Anchor reference it is tested against (`tests/parity`).
 - `packages/sdk/src/payments.ts` — the seat's private payment with the platform fee.
 - `apps/house/src/keeper.ts` — deal, post the seal, arm the referee, deliver, close.
 - `apps/web/src/app/(app)/table/[id]` — the table room.

@@ -1,4 +1,5 @@
-use anchor_lang::prelude::*;
+use pinocchio::Address;
+use solana_address::address;
 
 pub const HOUSE_SEED: &[u8] = b"house";
 pub const POOL_SEED: &[u8] = b"pool";
@@ -49,12 +50,15 @@ pub const REFEREE_TICKS: u64 = 600;
 /// this much extra time (liveness fallback when no cranker shows up).
 pub const FALLBACK_GRACE_SLOTS: u64 = 1_000;
 
+/// An unfilled table can be cancelled by anyone after this long.
+pub const CANCEL_AFTER_SECS: i64 = 30 * 60;
+
 /// Oldest oracle publish time accepted, in seconds.
 pub const ORACLE_MAX_AGE_SECS: i64 = 60;
 /// Values are kept in micro-dollars.
 pub const USD_DECIMALS: u32 = 6;
 
-pub const PRICING_ORACLE_PROGRAM: Pubkey = pubkey!("PriCems5tHihc6UDXDjzjeawomAwBduWMGAi8ZUjppd");
+pub const PRICING_ORACLE_PROGRAM: Address = address!("PriCems5tHihc6UDXDjzjeawomAwBduWMGAi8ZUjppd");
 
 /// Card tiers.
 pub mod tier {
@@ -70,3 +74,25 @@ pub const KIND_DEFI: u8 = 2;
 
 /// Marks "nobody" in seat and pick fields.
 pub const NONE: u8 = u8::MAX;
+
+/// Programs and sysvars the instructions talk to.
+pub mod ids {
+    use pinocchio::Address;
+    use solana_address::address;
+
+    pub const SYSTEM_PROGRAM: Address = Address::new_from_array([0; 32]);
+    pub const TOKEN_PROGRAM: Address = address!("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA");
+    pub const ASSOCIATED_TOKEN_PROGRAM: Address = address!("ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL");
+    pub const INSTRUCTIONS_SYSVAR: Address = address!("Sysvar1nstructions1111111111111111111111111");
+    pub const SLOT_HASHES_SYSVAR: Address = address!("SysvarS1otHashes111111111111111111111111111");
+
+    pub use ephemeral_rollups_pinocchio::acl::PERMISSION_PROGRAM_ID as PERMISSION_PROGRAM;
+    pub use ephemeral_rollups_pinocchio::consts::{
+        DELEGATION_PROGRAM_ID as DELEGATION_PROGRAM, EPHEMERAL_VAULT_ID as EPHEMERAL_VAULT, MAGIC_CONTEXT_ID as MAGIC_CONTEXT,
+        MAGIC_PROGRAM_ID as MAGIC_PROGRAM,
+    };
+    pub use ephemeral_rollups_pinocchio::vrf::{DEFAULT_EPHEMERAL_QUEUE as VRF_EPHEMERAL_QUEUE, VRF_PROGRAM_ID as VRF_PROGRAM};
+
+    /// The Hydra crank program inside the rollup.
+    pub const HYDRA_EPHEMERAL: Address = Address::new_from_array(hydra_api::ephemeral::ID.to_bytes());
+}

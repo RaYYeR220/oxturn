@@ -15,7 +15,7 @@ impl Stream {
     pub fn next_u64(&mut self) -> u64 {
         let out = solana_sha256_hasher::hashv(&[&self.seed, &[self.tag], &self.counter.to_le_bytes()]).to_bytes();
         self.counter += 1;
-        u64::from_le_bytes(out[0..8].try_into().unwrap())
+        u64::from_le_bytes(*out.first_chunk().unwrap())
     }
 
     /// Uniform in [0, n). n must be > 0.

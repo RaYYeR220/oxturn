@@ -6,7 +6,7 @@
 //! identity (the account address), republisher slot, freshness, value domain.
 //! The stored exponent is not trusted; the catalogue carries the feed-list one.
 
-use anchor_lang::prelude::Pubkey;
+use pinocchio::Address as Pubkey;
 
 use crate::constants::{PRICING_ORACLE_PROGRAM, USD_DECIMALS};
 
@@ -49,9 +49,9 @@ pub fn parse_price(
     if data[c..c + 32] != key.to_bytes() {
         return Err(OracleFault::WrongFeed);
     }
-    let raw = i64::from_le_bytes(data[c + 32..c + 40].try_into().unwrap());
-    let publish_time = i64::from_le_bytes(data[c + 52..c + 60].try_into().unwrap());
-    let posted_slot = u64::from_le_bytes(data[c + 84..c + 92].try_into().unwrap());
+    let raw = i64::from_le_bytes(*data[c + 32..].first_chunk().unwrap());
+    let publish_time = i64::from_le_bytes(*data[c + 52..].first_chunk().unwrap());
+    let posted_slot = u64::from_le_bytes(*data[c + 84..].first_chunk().unwrap());
     if posted_slot == 0 {
         return Err(OracleFault::Unverified);
     }
@@ -64,13 +64,31 @@ pub fn parse_price(
     Ok(Price { raw: raw as u64, publish_time })
 }
 
+/// `10^n` for every `n` that fits a `u128`, so the deal never loops to raise
+/// a power of ten.
+const POW10: [u128; 39] = {
+    let mut t = [1u128; 39];
+    let mut i = 1;
+    while i < t.len() {
+        t[i] = t[i - 1] * 10;
+        i += 1;
+    }
+    t
+};
+
+/// `10u128.checked_pow(n)`.
+#[inline(always)]
+fn pow10(n: u32) -> Option<u128> {
+    POW10.get(n as usize).copied()
+}
+
 /// Micro-dollar value of `amount` base units of a token with `decimals`, priced at
 /// `price.raw / 10^expo`.
 pub fn value_micros(amount: u64, decimals: u8, price_raw: u64, expo: u8) -> Option<u64> {
     let num = (amount as u128)
         .checked_mul(price_raw as u128)?
-        .checked_mul(10u128.pow(USD_DECIMALS))?;
-    let den = 10u128.checked_pow(decimals as u32 + expo as u32)?;
+        .checked_mul(POW10[USD_DECIMALS as usize])?;
+    let den = pow10(decimals as u32 + expo as u32)?;
     u64::try_from(num / den).ok()
 }
 
@@ -79,14 +97,23 @@ pub fn amount_for_value(micros: u64, decimals: u8, price_raw: u64, expo: u8) -> 
     if price_raw == 0 {
         return None;
     }
-    let num = (micros as u128).checked_mul(10u128.checked_pow(decimals as u32 + expo as u32)?)?;
-    let den = (price_raw as u128).checked_mul(10u128.pow(USD_DECIMALS))?;
+    let num = (micros as u128).checked_mul(pow10(decimals as u32 + expo as u32)?)?;
+    let den = (price_raw as u128).checked_mul(POW10[USD_DECIMALS as usize])?;
     u64::try_from(num / den).ok()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A fresh key per call, like `Pubkey::new_unique`.
+    fn unique() -> Pubkey {
+        use core::sync::atomic::{AtomicU64, Ordering};
+        static N: AtomicU64 = AtomicU64::new(1);
+        let mut k = [0u8; 32];
+        k[..8].copy_from_slice(&N.fetch_add(1, Ordering::Relaxed).to_le_bytes());
+        Pubkey::new_from_array(k)
+    }
 
     fn feed_bytes(key: &Pubkey, raw: i64, publish: i64, posted: u64, level: u8) -> Vec<u8> {
         let mut d = vec![0u8; 134];
@@ -103,7 +130,7 @@ mod tests {
 
     #[test]
     fn accepts_a_fresh_republished_update() {
-        let k = Pubkey::new_unique();
+        let k = unique();
         let d = feed_bytes(&k, 7_240_560_000, 1_000, 55, 1);
         let p = parse_price(&PRICING_ORACLE_PROGRAM, &k, &d, 1_010, 60).unwrap();
         assert_eq!(p.raw, 7_240_560_000);
@@ -111,10 +138,10 @@ mod tests {
 
     #[test]
     fn rejects_wrong_owner_wrong_key_placeholder_stale_and_partial() {
-        let k = Pubkey::new_unique();
+        let k = unique();
         let good = feed_bytes(&k, 7_240_560_000, 1_000, 55, 1);
-        assert_eq!(parse_price(&Pubkey::new_unique(), &k, &good, 1_000, 60), Err(OracleFault::WrongFeed));
-        assert_eq!(parse_price(&PRICING_ORACLE_PROGRAM, &Pubkey::new_unique(), &good, 1_000, 60), Err(OracleFault::WrongFeed));
+        assert_eq!(parse_price(&unique(), &k, &good, 1_000, 60), Err(OracleFault::WrongFeed));
+        assert_eq!(parse_price(&PRICING_ORACLE_PROGRAM, &unique(), &good, 1_000, 60), Err(OracleFault::WrongFeed));
         let placeholder = feed_bytes(&k, 7_240_560_000, 1_000, 0, 1);
         assert_eq!(parse_price(&PRICING_ORACLE_PROGRAM, &k, &placeholder, 1_000, 60), Err(OracleFault::Unverified));
         assert_eq!(parse_price(&PRICING_ORACLE_PROGRAM, &k, &good, 1_061, 60), Err(OracleFault::Stale));
@@ -123,6 +150,13 @@ mod tests {
         assert_eq!(parse_price(&PRICING_ORACLE_PROGRAM, &k, &partial, 1_000, 60), Err(OracleFault::Unverified));
         let zero = feed_bytes(&k, 0, 1_000, 55, 1);
         assert_eq!(parse_price(&PRICING_ORACLE_PROGRAM, &k, &zero, 1_000, 60), Err(OracleFault::BadValue));
+    }
+
+    #[test]
+    fn powers_of_ten_are_checked_pow() {
+        for n in 0..45u32 {
+            assert_eq!(pow10(n), 10u128.checked_pow(n));
+        }
     }
 
     #[test]

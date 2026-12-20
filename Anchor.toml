@@ -6,10 +6,10 @@ resolution = true
 skip-lint = false
 
 [programs.devnet]
-oxturn = "8HRJpdHjjT5Y6rHCJy2mPjY7BoECZyTF1XMBScbbMXBH"
+oxturn = "9ypdPAJuErLwwxM4StV4bKrpkqVxqyHGNbERxxeZG2CR"
 
 [programs.localnet]
-oxturn = "8HRJpdHjjT5Y6rHCJy2mPjY7BoECZyTF1XMBScbbMXBH"
+oxturn = "9ypdPAJuErLwwxM4StV4bKrpkqVxqyHGNbERxxeZG2CR"
 
 [provider]
 cluster = "devnet"

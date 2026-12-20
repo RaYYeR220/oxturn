@@ -1,55 +1,109 @@
-use anchor_lang::prelude::*;
+use pinocchio::error::ProgramError;
 
-#[error_code]
+/// Program errors. Codes are `6000 + index`, in this order, and never move:
+/// clients map them by number.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u32)]
 pub enum OxturnError {
-    #[msg("Only the House authority can do this")]
-    NotHouseAuthority,
-    #[msg("The table is not in the right state for this")]
+    /// Only the House authority can do this
+    NotHouseAuthority = 6000,
+    /// The table is not in the right state for this
     WrongStatus,
-    #[msg("Every seat is taken")]
+    /// Every seat is taken
     TableFull,
-    #[msg("You already hold a seat at this table")]
+    /// You already hold a seat at this table
     AlreadySeated,
-    #[msg("You don't hold a seat at this table")]
+    /// You don't hold a seat at this table
     NotSeated,
-    #[msg("It's not your pick")]
+    /// It's not your pick
     NotYourPick,
-    #[msg("That card is already taken")]
+    /// That card is already taken
     CardTaken,
-    #[msg("No such card")]
+    /// No such card
     BadCard,
-    #[msg("The pick clock hasn't run out")]
+    /// The pick clock hasn't run out
     ClockRunning,
-    #[msg("Wrong or unexpected accounts")]
+    /// Wrong or unexpected accounts
     BadAccounts,
-    #[msg("Seat price, return or clock outside allowed bounds")]
+    /// Seat price, return or clock outside allowed bounds
     BadParams,
-    #[msg("Catalogue entry invalid")]
+    /// Catalogue entry invalid
     BadCatalogue,
-    #[msg("The pool can't cover this pack")]
+    /// The pool can't cover this pack
     PoolTooSmall,
-    #[msg("No catalogue token can carry this card")]
+    /// No catalogue token can carry this card
     NoTokenFits,
-    #[msg("Arithmetic overflow")]
+    /// Arithmetic overflow
     Overflow,
-    #[msg("Oracle feed doesn't match the catalogue")]
+    /// Oracle feed doesn't match the catalogue
     OracleWrongFeed,
-    #[msg("Oracle update not verified")]
+    /// Oracle update not verified
     OracleUnverified,
-    #[msg("Oracle price is stale")]
+    /// Oracle price is stale
     OracleStale,
-    #[msg("Oracle price out of range")]
+    /// Oracle price out of range
     OracleBadValue,
-    #[msg("The seal must be private first")]
+    /// The seal must be private first
     NotSealed,
-    #[msg("Tables run on the House's private-rollup validator only")]
+    /// Tables run on the House's private-rollup validator only
     WrongValidator,
-    #[msg("Card already delivered")]
+    /// Card already delivered
     AlreadyDelivered,
-    #[msg("Card not picked yet")]
+    /// Card not picked yet
     NotPicked,
-    #[msg("Not every card is delivered")]
+    /// Not every card is delivered
     NotDelivered,
-    #[msg("Too early to cancel")]
+    /// Too early to cancel
     TooEarly,
 }
+
+impl From<OxturnError> for ProgramError {
+    #[inline(always)]
+    fn from(e: OxturnError) -> Self {
+        ProgramError::Custom(e as u32)
+    }
+}
+
+/// Account and instruction validation failures. The numbers are the ones the
+/// first release of the program used, so a refused transaction reads the same.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u32)]
+pub enum CheckError {
+    InstructionFallbackNotFound = 101,
+    InstructionDidNotDeserialize = 102,
+    EventInstructionStub = 1500,
+    ConstraintMut = 2000,
+    ConstraintHasOne = 2001,
+    ConstraintSeeds = 2006,
+    ConstraintAddress = 2012,
+    AccountDiscriminatorNotFound = 3001,
+    AccountDiscriminatorMismatch = 3002,
+    AccountDidNotDeserialize = 3003,
+    AccountNotEnoughKeys = 3005,
+    AccountOwnedByWrongProgram = 3007,
+    InvalidProgramId = 3008,
+    InvalidProgramExecutable = 3009,
+    AccountNotSigner = 3010,
+    AccountNotInitialized = 3012,
+    DeclaredProgramIdMismatch = 4100,
+    TryingToInitPayerAsProgramAccount = 4101,
+}
+
+impl From<CheckError> for ProgramError {
+    #[inline(always)]
+    fn from(e: CheckError) -> Self {
+        ProgramError::Custom(e as u32)
+    }
+}
+
+pub type Result<T = ()> = core::result::Result<T, ProgramError>;
+
+/// `require!(cond, err)`: fail with `err` unless `cond` holds.
+macro_rules! require {
+    ($cond:expr, $err:expr) => {
+        if !($cond) {
+            return Err($err.into());
+        }
+    };
+}
+pub(crate) use require;

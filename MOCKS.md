@@ -2,7 +2,7 @@
 
 | Thing | Devnet | Notes |
 |---|---|---|
-| Oxturn program | **real**, deployed | `8HRJpdHjjT5Y6rHCJy2mPjY7BoECZyTF1XMBScbbMXBH` |
+| Oxturn program | **real**, deployed | `9ypdPAJuErLwwxM4StV4bKrpkqVxqyHGNbERxxeZG2CR` |
 | MagicBlock private rollup (TEE), delegation, commits | **real** | `devnet-tee.magicblock.app`, validator `MTEW…3xzo` |
 | VRF (seed for every pack and seat order) | **real** | MagicBlock VRF queue served inside the rollup |
 | Hydra referee crank | **real** | MagicBlock's public cranker triggers it |

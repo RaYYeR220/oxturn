@@ -49,3 +49,6 @@ design/
 results/raw/
 *.tsbuildinfo
 apps/web/AGENTS.md
+tests/parity/target/
+tests/parity/noop/target/
+tests/parity/fixtures/

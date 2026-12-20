@@ -3,7 +3,9 @@
 //! Posted to Solana at the deal, before the first pick; the salt is published
 //! when the night closes so anyone can check the slabs were never moved.
 
-use anchor_lang::prelude::Pubkey;
+use alloc::vec::Vec;
+
+use pinocchio::Address as Pubkey;
 
 use crate::constants::{CARDS, SEATS};
 
@@ -36,13 +38,22 @@ pub fn commitment(table: &Pubkey, salt: &[u8; 32], order: &[u8; SEATS], cards: &
 mod tests {
     use super::*;
 
+    /// A fresh key per call, like `Pubkey::new_unique`.
+    fn unique() -> Pubkey {
+        use core::sync::atomic::{AtomicU64, Ordering};
+        static N: AtomicU64 = AtomicU64::new(1);
+        let mut k = [0u8; 32];
+        k[..8].copy_from_slice(&N.fetch_add(1, Ordering::Relaxed).to_le_bytes());
+        Pubkey::new_from_array(k)
+    }
+
     #[test]
     fn moving_a_slab_breaks_the_seal() {
-        let table = Pubkey::new_unique();
+        let table = unique();
         let salt = [5u8; 32];
         let order = [0, 1, 2, 3, 4, 5, 6, 7];
         let mut cards: [SealedCard; CARDS] = core::array::from_fn(|i| SealedCard {
-            mint: Pubkey::new_unique(),
+            mint: unique(),
             amount: i as u64 + 1,
             tier: (i == 3) as u8 * 2,
             sealed: i < 6,
@@ -55,6 +66,6 @@ mod tests {
         cards.swap(3, 4);
         assert_ne!(c, commitment(&table, &[6u8; 32], &order, &cards));
         assert_ne!(c, commitment(&table, &salt, &[1, 0, 2, 3, 4, 5, 6, 7], &cards));
-        assert_ne!(c, commitment(&Pubkey::new_unique(), &salt, &order, &cards));
+        assert_ne!(c, commitment(&unique(), &salt, &order, &cards));
     }
 }

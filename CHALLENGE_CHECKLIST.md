@@ -8,10 +8,10 @@
 | "Zero-fee transactions" | Seats, 24 picks, delivery: all in the rollup, ~450 ms, no fees — [results/e2e-latest.json](results/e2e-latest.json) |
 | "VRF" | The pack and the seat order — `take_seat` (8th seat) → `on_rip` |
 | "Privacy for fully onchain apps" | The seal and pool have no reader; balances are owner-only; slabs open only when picked; seats paid by private payments |
-| Admin check: program delegations, VRF requests, private payments | Program `8HRJ…MXBH` — [PROOF.md](PROOF.md) |
+| Admin check: program delegations, VRF requests, private payments | Program `9ypd…G2CR` — [PROOF.md](PROOF.md) |
 | Admin check: relayer wallet signs private payments | `Mxkb…nJt6` co-signs every seat payment and withdrawal |
 | Admin check: fee vault receives private payment fees | `FTZ8…Zw5`, 2.5% of every seat |
 | Creativity | Sealed slabs turn a pack split into a draft with real decisions; the eval shows reading the slabs is worth $7 a night |
-| Technical depth | 15 Rust tests, byte-identical TS port of the draw, e2e with 9 refused attacks, in-browser verifier, MCP server, Hydra crank |
+| Technical depth | Pinocchio program (122 KB, 2–11× fewer CU than its Anchor reference) checked byte-for-byte against that reference in `tests/parity`; 32 Rust tests; byte-identical TS port of the draw; e2e with 9 refused attacks; in-browser verifier; MCP server; Hydra crank referee |
 | Showcase of what's possible on Solana | A trustless replacement for card breaks: [README § Why this exists](README.md#why-this-exists) |
 | Try it with no setup | https://oxturn.vercel.app/lobby — guest key, $100 test USDC, no wallet needed — [JUDGES.md](JUDGES.md) |
