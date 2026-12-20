@@ -1,0 +1,1706 @@
+{
+  "generatedBy": "scripts/eval.ts",
+  "config": {
+    "nights": 20000,
+    "seed": "sha256(\"oxturn-eval\" || le64(i)) for night i",
+    "seatPriceUsd": 20,
+    "seats": 8,
+    "rtpBps": 9200,
+    "packTargetUsd": 147.2,
+    "averageSeatUsd": 18.4,
+    "pack": {
+      "cards": 24,
+      "chaseBps": 3000,
+      "raresBps": 3000,
+      "commonsBps": 4000,
+      "rares": 5,
+      "commons": 18,
+      "slabs": 6,
+      "sealedRares": 2,
+      "sealedCommons": 3
+    },
+    "prices": [
+      {
+        "symbol": "SOL",
+        "usd": "60.01",
+        "priceRaw": "6001000000",
+        "expo": 8,
+        "decimals": 9,
+        "kind": 0
+      },
+      {
+        "symbol": "BTC",
+        "usd": "46470",
+        "priceRaw": "4647000000000",
+        "expo": 8,
+        "decimals": 8,
+        "kind": 0
+      },
+      {
+        "symbol": "ETH",
+        "usd": "1552.70",
+        "priceRaw": "155270000000",
+        "expo": 8,
+        "decimals": 8,
+        "kind": 0
+      },
+      {
+        "symbol": "BONK",
+        "usd": "0.0000098",
+        "priceRaw": "98000",
+        "expo": 10,
+        "decimals": 5,
+        "kind": 1
+      },
+      {
+        "symbol": "WIF",
+        "usd": "0.41",
+        "priceRaw": "41000000",
+        "expo": 8,
+        "decimals": 6,
+        "kind": 1
+      },
+      {
+        "symbol": "JUP",
+        "usd": "0.22",
+        "priceRaw": "22000000",
+        "expo": 8,
+        "decimals": 6,
+        "kind": 2
+      },
+      {
+        "symbol": "JTO",
+        "usd": "0.95",
+        "priceRaw": "95000000",
+        "expo": 8,
+        "decimals": 9,
+        "kind": 2
+      },
+      {
+        "symbol": "PYTH",
+        "usd": "0.07",
+        "priceRaw": "7000000",
+        "expo": 8,
+        "decimals": 6,
+        "kind": 2
+      },
+      {
+        "symbol": "RAY",
+        "usd": "0.88",
+        "priceRaw": "88000000",
+        "expo": 8,
+        "decimals": 6,
+        "kind": 2
+      },
+      {
+        "symbol": "POPCAT",
+        "usd": "0.12",
+        "priceRaw": "12000000",
+        "expo": 8,
+        "decimals": 9,
+        "kind": 1
+      }
+    ],
+    "strategies": [
+      "random",
+      "greedy",
+      "slab-hunter",
+      "ev",
+      "ev-turn"
+    ],
+    "fields": {
+      "mixed": "mixed (2 greedy, 2 ev, 2 slab-hunter, 1 random)",
+      "all-greedy": "all-greedy (7 greedy)"
+    },
+    "subjectRotation": "night i: the seat under test sits at draft position (i mod 8) + 1"
+  },
+  "preregistered": [
+    {
+      "id": "P1",
+      "claim": "`ev` out-earns `greedy`",
+      "test": "paired mean gap (ev − greedy) with its 95% CI above $0, in both fields",
+      "pass": true,
+      "observed": "mixed: ev − greedy $7.00 (CI $6.78 to $7.22); all-greedy: ev − greedy $17.42 (CI $17.16 to $17.69)"
+    },
+    {
+      "id": "P2",
+      "claim": "Planning the turn never costs",
+      "test": "mean of `ev-turn` ≥ mean of `ev` (paired), in both fields",
+      "pass": true,
+      "observed": "mixed: ev-turn − ev $0.00 (CI $0.00 to $0.01); all-greedy: ev-turn − ev $0.00 (CI $0.00 to $0.00)"
+    },
+    {
+      "id": "P3",
+      "claim": "Every strategy beats picking at random",
+      "test": "paired gap (X − random) with its 95% CI above $0 for greedy, slab-hunter, ev and ev-turn, in both fields",
+      "pass": false,
+      "observed": "mixed: smallest gap over random $2.83 (lower CI bound); all-greedy: smallest gap over random −$6.04 (lower CI bound)"
+    },
+    {
+      "id": "P4",
+      "claim": "`slab-hunter` pulls the Chase most often",
+      "test": "highest Chase rate of the five strategies, in both fields",
+      "pass": true,
+      "observed": "mixed: slab-hunter 19.6%; all-greedy: slab-hunter 50.2%"
+    },
+    {
+      "id": "P5",
+      "claim": "Slab hunting is the high-variance way to sit",
+      "test": "std dev of `slab-hunter` hauls > std dev of `greedy` hauls, in both fields",
+      "pass": true,
+      "observed": "mixed: slab-hunter $15.55 vs greedy $2.29; all-greedy: slab-hunter $18.89 vs greedy $13.02"
+    },
+    {
+      "id": "P6",
+      "claim": "`ev` beats the average seat",
+      "test": "95% CI of the `ev` mean above $18.40 ($147.20 / 8), in both fields",
+      "pass": true,
+      "observed": "mixed: ev $21.73 (CI $21.51 to $21.94); all-greedy: ev $35.89 (CI $35.62 to $36.16)"
+    },
+    {
+      "id": "P7",
+      "claim": "An all-ev table opens slabs from the top of the order",
+      "test": "Chase rate at position 7 and at position 8 each below position 1's",
+      "pass": true,
+      "observed": "position 1 15.2%, 7 0.7%, 8 0.0%"
+    },
+    {
+      "id": "P8",
+      "claim": "The snake does not even out an all-ev table",
+      "test": "best minus worst position mean haul > $1.00",
+      "pass": true,
+      "observed": "best position 4 $20.37, worst position 7 $14.08, spread $6.29"
+    },
+    {
+      "id": "P9",
+      "claim": "Planning the double pick pays at the turn seats",
+      "test": "in an all-ev table, swapping `ev-turn` into position 1 and into position 8 gains ≥ $0 on average (paired)",
+      "pass": true,
+      "observed": "position 1 $0.00 (CI $0.00 to $0.00); position 8 $0.00 (CI −$0.00 to $0.00)"
+    },
+    {
+      "id": "P10",
+      "claim": "The solo pack is an honest baseline",
+      "test": "its mean's 95% CI contains $18.40 and its Chase rate's 95% CI contains 12.5% (3/24)",
+      "pass": true,
+      "observed": "mean $18.40 (CI $18.33 to $18.47), Chase 12.5% (CI 12.3% to 12.7%)"
+    },
+    {
+      "id": "P11",
+      "claim": "Slab hunting buys Chase odds a solo pack does not have",
+      "test": "`slab-hunter` Chase rate in the mixed field with its 95% CI above 12.5%",
+      "pass": true,
+      "observed": "19.6% (CI 19.0% to 20.1%)"
+    },
+    {
+      "id": "P12",
+      "claim": "Every night settles exactly",
+      "test": "on every simulated night: seat hauls sum to the pack value posted at the deal, which sits under the $147.20 target by less than 24¢ (token amounts round down); every seat leaves with 3 cards; the Chase is sealed, a major, and the most valuable card",
+      "pass": true,
+      "observed": "20,000 deals and 260,000 drafts checked, 0 violations; rounding 18–2942 micro-dollars"
+    }
+  ],
+  "headToHead": {
+    "mixed": {
+      "field": "mixed (2 greedy, 2 ev, 2 slab-hunter, 1 random)",
+      "strategies": {
+        "random": {
+          "n": 20000,
+          "mean": 11.7825,
+          "ci95": [
+            11.6718,
+            11.8932
+          ],
+          "median": 9.4483,
+          "sd": 7.9873,
+          "p10": 8.2696,
+          "p90": 15.3725,
+          "min": 6.8157,
+          "max": 59.145,
+          "pAtLeastPaid": 0.0404,
+          "pAtLeastPaidCi95": [
+            0.03767,
+            0.04313
+          ],
+          "chaseRate": 0.0372,
+          "chaseRateCi95": [
+            0.03458,
+            0.03982
+          ],
+          "vsGreedy": {
+            "n": 20000,
+            "meanDiff": -2.9421,
+            "meanDiffExact": -2.9420963554,
+            "ci95": [
+              -3.0549,
+              -2.8293
+            ],
+            "nightsDiffering": 0.9981
+          },
+          "vsRandom": {
+            "n": 20000,
+            "meanDiff": 0,
+            "meanDiffExact": 0,
+            "ci95": [
+              0,
+              0
+            ],
+            "nightsDiffering": 0
+          },
+          "meanByPosition": [
+            12.211,
+            12.0113,
+            11.846,
+            12.0633,
+            11.6464,
+            11.5073,
+            11.4441,
+            11.5308
+          ]
+        },
+        "greedy": {
+          "n": 20000,
+          "mean": 14.7246,
+          "ci95": [
+            14.693,
+            14.7563
+          ],
+          "median": 15.1572,
+          "sd": 2.2851,
+          "p10": 10.5801,
+          "p90": 17.2876,
+          "min": 9.1529,
+          "max": 20.0032,
+          "pAtLeastPaid": 0.00005,
+          "pAtLeastPaidCi95": [
+            0,
+            0.00015
+          ],
+          "chaseRate": 0,
+          "chaseRateCi95": [
+            0,
+            0
+          ],
+          "vsGreedy": {
+            "n": 20000,
+            "meanDiff": 0,
+            "meanDiffExact": 0,
+            "ci95": [
+              0,
+              0
+            ],
+            "nightsDiffering": 0
+          },
+          "vsRandom": {
+            "n": 20000,
+            "meanDiff": 2.9421,
+            "meanDiffExact": 2.9420963554,
+            "ci95": [
+              2.8293,
+              3.0549
+            ],
+            "nightsDiffering": 0.9981
+          },
+          "meanByPosition": [
+            16.879,
+            16.4008,
+            15.9551,
+            15.3932,
+            14.5451,
+            13.7177,
+            12.7815,
+            12.1246
+          ]
+        },
+        "slab-hunter": {
+          "n": 20000,
+          "mean": 20.2124,
+          "ci95": [
+            19.997,
+            20.4279
+          ],
+          "median": 13.9777,
+          "sd": 15.5472,
+          "p10": 9.848,
+          "p90": 50.773,
+          "min": 7.9238,
+          "max": 59.408,
+          "pAtLeastPaid": 0.19685,
+          "pAtLeastPaidCi95": [
+            0.19134,
+            0.20236
+          ],
+          "chaseRate": 0.1955,
+          "chaseRateCi95": [
+            0.19,
+            0.201
+          ],
+          "vsGreedy": {
+            "n": 20000,
+            "meanDiff": 5.4878,
+            "meanDiffExact": 5.487809082449999,
+            "ci95": [
+              5.2739,
+              5.7018
+            ],
+            "nightsDiffering": 0.6515
+          },
+          "vsRandom": {
+            "n": 20000,
+            "meanDiff": 8.4299,
+            "meanDiffExact": 8.42990543785,
+            "ci95": [
+              8.1969,
+              8.6629
+            ],
+            "nightsDiffering": 0.9978
+          },
+          "meanByPosition": [
+            18.1191,
+            19.3977,
+            19.2233,
+            20.094,
+            19.5352,
+            20.2328,
+            21.0767,
+            24.0207
+          ]
+        },
+        "ev": {
+          "n": 20000,
+          "mean": 21.7254,
+          "ci95": [
+            21.5076,
+            21.9432
+          ],
+          "median": 15.3837,
+          "sd": 15.7144,
+          "p10": 9.8683,
+          "p90": 51.2358,
+          "min": 7.4544,
+          "max": 64.0297,
+          "pAtLeastPaid": 0.2546,
+          "pAtLeastPaidCi95": [
+            0.24856,
+            0.26064
+          ],
+          "chaseRate": 0.1943,
+          "chaseRateCi95": [
+            0.18882,
+            0.19978
+          ],
+          "vsGreedy": {
+            "n": 20000,
+            "meanDiff": 7.0008,
+            "meanDiffExact": 7.0007729583,
+            "ci95": [
+              6.7831,
+              7.2185
+            ],
+            "nightsDiffering": 0.9537
+          },
+          "vsRandom": {
+            "n": 20000,
+            "meanDiff": 9.9429,
+            "meanDiffExact": 9.9428693137,
+            "ci95": [
+              9.7073,
+              10.1784
+            ],
+            "nightsDiffering": 0.99785
+          },
+          "meanByPosition": [
+            19.3343,
+            20.6257,
+            20.453,
+            21.3743,
+            20.895,
+            21.9437,
+            23.0195,
+            26.1577
+          ]
+        },
+        "ev-turn": {
+          "n": 20000,
+          "mean": 21.7301,
+          "ci95": [
+            21.5123,
+            21.9478
+          ],
+          "median": 15.3898,
+          "sd": 15.7122,
+          "p10": 9.8683,
+          "p90": 51.2358,
+          "min": 7.4544,
+          "max": 64.0297,
+          "pAtLeastPaid": 0.2546,
+          "pAtLeastPaidCi95": [
+            0.24856,
+            0.26064
+          ],
+          "chaseRate": 0.1943,
+          "chaseRateCi95": [
+            0.18882,
+            0.19978
+          ],
+          "vsGreedy": {
+            "n": 20000,
+            "meanDiff": 7.0054,
+            "meanDiffExact": 7.00542468755,
+            "ci95": [
+              6.7878,
+              7.2231
+            ],
+            "nightsDiffering": 0.9543
+          },
+          "vsRandom": {
+            "n": 20000,
+            "meanDiff": 9.9475,
+            "meanDiffExact": 9.947521042950001,
+            "ci95": [
+              9.712,
+              10.183
+            ],
+            "nightsDiffering": 0.99785
+          },
+          "meanByPosition": [
+            19.3343,
+            20.6257,
+            20.453,
+            21.3743,
+            20.895,
+            21.9437,
+            23.0195,
+            26.1949
+          ]
+        }
+      },
+      "evTurnVsEv": {
+        "n": 20000,
+        "meanDiff": 0.0047,
+        "meanDiffExact": 0.00465172925,
+        "ci95": [
+          0.003,
+          0.0063
+        ],
+        "nightsDiffering": 0.0034
+      }
+    },
+    "all-greedy": {
+      "field": "all-greedy (7 greedy)",
+      "strategies": {
+        "random": {
+          "n": 20000,
+          "mean": 24.2271,
+          "ci95": [
+            23.9758,
+            24.4784
+          ],
+          "median": 15.2589,
+          "sd": 18.1322,
+          "p10": 8.9167,
+          "p90": 53.4487,
+          "min": 6.9445,
+          "max": 65.3842,
+          "pAtLeastPaid": 0.31815,
+          "pAtLeastPaidCi95": [
+            0.31169,
+            0.32461
+          ],
+          "chaseRate": 0.282,
+          "chaseRateCi95": [
+            0.27576,
+            0.28824
+          ],
+          "vsGreedy": {
+            "n": 20000,
+            "meanDiff": 5.7589,
+            "meanDiffExact": 5.75893512625,
+            "ci95": [
+              5.4736,
+              6.0443
+            ],
+            "nightsDiffering": 0.99755
+          },
+          "vsRandom": {
+            "n": 20000,
+            "meanDiff": 0,
+            "meanDiffExact": 0,
+            "ci95": [
+              0,
+              0
+            ],
+            "nightsDiffering": 0
+          },
+          "meanByPosition": [
+            23.0268,
+            23.4851,
+            24.2513,
+            24.5233,
+            24.212,
+            25.1706,
+            24.3526,
+            24.7951
+          ]
+        },
+        "greedy": {
+          "n": 20000,
+          "mean": 18.4682,
+          "ci95": [
+            18.2878,
+            18.6486
+          ],
+          "median": 14.442,
+          "sd": 13.0182,
+          "p10": 10.1148,
+          "p90": 51.1647,
+          "min": 8.8229,
+          "max": 56.7856,
+          "pAtLeastPaid": 0.1399,
+          "pAtLeastPaidCi95": [
+            0.13509,
+            0.14471
+          ],
+          "chaseRate": 0.1273,
+          "chaseRateCi95": [
+            0.12268,
+            0.13192
+          ],
+          "vsGreedy": {
+            "n": 20000,
+            "meanDiff": 0,
+            "meanDiffExact": 0,
+            "ci95": [
+              0,
+              0
+            ],
+            "nightsDiffering": 0
+          },
+          "vsRandom": {
+            "n": 20000,
+            "meanDiff": -5.7589,
+            "meanDiffExact": -5.75893512625,
+            "ci95": [
+              -6.0443,
+              -5.4736
+            ],
+            "nightsDiffering": 0.99755
+          },
+          "meanByPosition": [
+            15.3689,
+            14.0062,
+            22.143,
+            19.0352,
+            19.479,
+            19.4039,
+            19.0484,
+            19.2609
+          ]
+        },
+        "slab-hunter": {
+          "n": 20000,
+          "mean": 35.0695,
+          "ci95": [
+            34.8077,
+            35.3313
+          ],
+          "median": 49.041,
+          "sd": 18.8892,
+          "p10": 13.7781,
+          "p90": 56.8927,
+          "min": 7.4422,
+          "max": 67.2166,
+          "pAtLeastPaid": 0.60525,
+          "pAtLeastPaidCi95": [
+            0.59848,
+            0.61202
+          ],
+          "chaseRate": 0.502,
+          "chaseRateCi95": [
+            0.49507,
+            0.50893
+          ],
+          "vsGreedy": {
+            "n": 20000,
+            "meanDiff": 16.6013,
+            "meanDiffExact": 16.60133281355,
+            "ci95": [
+              16.3468,
+              16.8558
+            ],
+            "nightsDiffering": 1
+          },
+          "vsRandom": {
+            "n": 20000,
+            "meanDiff": 10.8424,
+            "meanDiffExact": 10.8423976873,
+            "ci95": [
+              10.4799,
+              11.2049
+            ],
+            "nightsDiffering": 0.99545
+          },
+          "meanByPosition": [
+            34.5629,
+            34.7609,
+            34.616,
+            35.6803,
+            35.5207,
+            34.8681,
+            35.2826,
+            35.2646
+          ]
+        },
+        "ev": {
+          "n": 20000,
+          "mean": 35.8906,
+          "ci95": [
+            35.6178,
+            36.1634
+          ],
+          "median": 49.0158,
+          "sd": 19.6819,
+          "p10": 13.8022,
+          "p90": 57.8,
+          "min": 7.4422,
+          "max": 67.2166,
+          "pAtLeastPaid": 0.60695,
+          "pAtLeastPaidCi95": [
+            0.60018,
+            0.61372
+          ],
+          "chaseRate": 0.50105,
+          "chaseRateCi95": [
+            0.49412,
+            0.50798
+          ],
+          "vsGreedy": {
+            "n": 20000,
+            "meanDiff": 17.4224,
+            "meanDiffExact": 17.422422651050002,
+            "ci95": [
+              17.1589,
+              17.686
+            ],
+            "nightsDiffering": 1
+          },
+          "vsRandom": {
+            "n": 20000,
+            "meanDiff": 11.6635,
+            "meanDiffExact": 11.6634875248,
+            "ci95": [
+              11.2925,
+              12.0345
+            ],
+            "nightsDiffering": 0.99525
+          },
+          "meanByPosition": [
+            35.9778,
+            36.2614,
+            36.0373,
+            36.6022,
+            35.8887,
+            35.2145,
+            35.5881,
+            35.5548
+          ]
+        },
+        "ev-turn": {
+          "n": 20000,
+          "mean": 35.8906,
+          "ci95": [
+            35.6178,
+            36.1634
+          ],
+          "median": 49.0158,
+          "sd": 19.6819,
+          "p10": 13.8022,
+          "p90": 57.8,
+          "min": 7.4422,
+          "max": 67.2166,
+          "pAtLeastPaid": 0.60695,
+          "pAtLeastPaidCi95": [
+            0.60018,
+            0.61372
+          ],
+          "chaseRate": 0.50105,
+          "chaseRateCi95": [
+            0.49412,
+            0.50798
+          ],
+          "vsGreedy": {
+            "n": 20000,
+            "meanDiff": 17.4224,
+            "meanDiffExact": 17.422422651050002,
+            "ci95": [
+              17.1589,
+              17.686
+            ],
+            "nightsDiffering": 1
+          },
+          "vsRandom": {
+            "n": 20000,
+            "meanDiff": 11.6635,
+            "meanDiffExact": 11.6634875248,
+            "ci95": [
+              11.2925,
+              12.0345
+            ],
+            "nightsDiffering": 0.99525
+          },
+          "meanByPosition": [
+            35.9778,
+            36.2614,
+            36.0373,
+            36.6022,
+            35.8887,
+            35.2145,
+            35.5881,
+            35.5548
+          ]
+        }
+      },
+      "evTurnVsEv": {
+        "n": 20000,
+        "meanDiff": 0,
+        "meanDiffExact": 0,
+        "ci95": [
+          0,
+          0
+        ],
+        "nightsDiffering": 0
+      }
+    }
+  },
+  "positions": {
+    "field": "all-ev (8 ev)",
+    "byPosition": [
+      {
+        "position": 1,
+        "picks": [
+          1,
+          16,
+          17
+        ],
+        "n": 20000,
+        "mean": 18.2869,
+        "ci95": [
+          18.0921,
+          18.4818
+        ],
+        "median": 13.2388,
+        "sd": 14.0598,
+        "p10": 9.3788,
+        "p90": 50.5999,
+        "min": 8.1983,
+        "max": 54.2456,
+        "pAtLeastPaid": 0.1524,
+        "pAtLeastPaidCi95": [
+          0.14742,
+          0.15738
+        ],
+        "chaseRate": 0.15235,
+        "chaseRateCi95": [
+          0.14737,
+          0.15733
+        ]
+      },
+      {
+        "position": 2,
+        "picks": [
+          2,
+          15,
+          18
+        ],
+        "n": 20000,
+        "mean": 19.2102,
+        "ci95": [
+          19.0104,
+          19.4099
+        ],
+        "median": 14.5721,
+        "sd": 14.4132,
+        "p10": 9.4454,
+        "p90": 50.653,
+        "min": 7.9289,
+        "max": 53.4943,
+        "pAtLeastPaid": 0.16725,
+        "pAtLeastPaidCi95": [
+          0.16208,
+          0.17242
+        ],
+        "chaseRate": 0.16725,
+        "chaseRateCi95": [
+          0.16208,
+          0.17242
+        ]
+      },
+      {
+        "position": 3,
+        "picks": [
+          3,
+          14,
+          19
+        ],
+        "n": 20000,
+        "mean": 20.094,
+        "ci95": [
+          19.8951,
+          20.2929
+        ],
+        "median": 15.4226,
+        "sd": 14.3524,
+        "p10": 9.5996,
+        "p90": 50.6652,
+        "min": 8.4131,
+        "max": 54.1635,
+        "pAtLeastPaid": 0.1749,
+        "pAtLeastPaidCi95": [
+          0.16964,
+          0.18016
+        ],
+        "chaseRate": 0.17475,
+        "chaseRateCi95": [
+          0.16949,
+          0.18001
+        ]
+      },
+      {
+        "position": 4,
+        "picks": [
+          4,
+          13,
+          20
+        ],
+        "n": 20000,
+        "mean": 20.3687,
+        "ci95": [
+          20.1743,
+          20.5631
+        ],
+        "median": 15.3417,
+        "sd": 14.0263,
+        "p10": 9.8898,
+        "p90": 50.67,
+        "min": 8.5939,
+        "max": 53.7822,
+        "pAtLeastPaid": 0.1717,
+        "pAtLeastPaidCi95": [
+          0.16647,
+          0.17693
+        ],
+        "chaseRate": 0.1717,
+        "chaseRateCi95": [
+          0.16647,
+          0.17693
+        ]
+      },
+      {
+        "position": 5,
+        "picks": [
+          5,
+          12,
+          21
+        ],
+        "n": 20000,
+        "mean": 20.046,
+        "ci95": [
+          19.8554,
+          20.2367
+        ],
+        "median": 15.3016,
+        "sd": 13.7539,
+        "p10": 9.8829,
+        "p90": 50.6978,
+        "min": 7.9432,
+        "max": 51.4302,
+        "pAtLeastPaid": 0.1629,
+        "pAtLeastPaidCi95": [
+          0.15778,
+          0.16802
+        ],
+        "chaseRate": 0.1627,
+        "chaseRateCi95": [
+          0.15758,
+          0.16782
+        ]
+      },
+      {
+        "position": 6,
+        "picks": [
+          6,
+          11,
+          22
+        ],
+        "n": 20000,
+        "mean": 20.1096,
+        "ci95": [
+          19.9182,
+          20.301
+        ],
+        "median": 15.3089,
+        "sd": 13.8104,
+        "p10": 9.9071,
+        "p90": 50.772,
+        "min": 8.2583,
+        "max": 51.5465,
+        "pAtLeastPaid": 0.16395,
+        "pAtLeastPaidCi95": [
+          0.15882,
+          0.16908
+        ],
+        "chaseRate": 0.16375,
+        "chaseRateCi95": [
+          0.15862,
+          0.16888
+        ]
+      },
+      {
+        "position": 7,
+        "picks": [
+          7,
+          10,
+          23
+        ],
+        "n": 20000,
+        "mean": 14.0774,
+        "ci95": [
+          14.019,
+          14.1358
+        ],
+        "median": 14.5527,
+        "sd": 4.2169,
+        "p10": 9.7222,
+        "p90": 17.085,
+        "min": 8.2445,
+        "max": 51.5725,
+        "pAtLeastPaid": 0.00735,
+        "pAtLeastPaidCi95": [
+          0.00617,
+          0.00853
+        ],
+        "chaseRate": 0.00735,
+        "chaseRateCi95": [
+          0.00617,
+          0.00853
+        ]
+      },
+      {
+        "position": 8,
+        "picks": [
+          8,
+          9,
+          24
+        ],
+        "n": 20000,
+        "mean": 15.0067,
+        "ci95": [
+          14.9622,
+          15.0511
+        ],
+        "median": 14.9808,
+        "sd": 3.2069,
+        "p10": 10.446,
+        "p90": 19.2082,
+        "min": 6.8744,
+        "max": 54.0908,
+        "pAtLeastPaid": 0.0523,
+        "pAtLeastPaidCi95": [
+          0.04921,
+          0.05539
+        ],
+        "chaseRate": 0.00015,
+        "chaseRateCi95": [
+          0,
+          0.00032
+        ]
+      }
+    ],
+    "spread": 6.2913,
+    "turnSeatPremium": {
+      "n": 20000,
+      "mean": -2.3375,
+      "ci95": [
+        -2.466,
+        -2.209
+      ],
+      "note": "per night: mean haul of positions 1 and 8 (who pick twice in a row at a turn) minus mean haul of positions 2-7"
+    },
+    "turnSeatVsNeighbour": [
+      {
+        "position": 8,
+        "neighbour": 7,
+        "n": 20000,
+        "meanDiff": 0.9293,
+        "meanDiffExact": 0.92926135345,
+        "ci95": [
+          0.8623,
+          0.9963
+        ],
+        "nightsDiffering": 1
+      },
+      {
+        "position": 1,
+        "neighbour": 2,
+        "n": 20000,
+        "meanDiff": -0.9232,
+        "meanDiffExact": -0.9232374881,
+        "ci95": [
+          -1.2136,
+          -0.6328
+        ],
+        "nightsDiffering": 1
+      }
+    ],
+    "planningTheTurn": [
+      {
+        "position": 1,
+        "picks": [
+          1,
+          16,
+          17
+        ],
+        "evTurn": {
+          "n": 20000,
+          "mean": 18.2869,
+          "ci95": [
+            18.0921,
+            18.4818
+          ],
+          "median": 13.2388,
+          "sd": 14.0598,
+          "p10": 9.3788,
+          "p90": 50.5999,
+          "min": 8.1983,
+          "max": 54.2456,
+          "pAtLeastPaid": 0.1524,
+          "pAtLeastPaidCi95": [
+            0.14742,
+            0.15738
+          ],
+          "chaseRate": 0,
+          "chaseRateCi95": [
+            0,
+            0
+          ]
+        },
+        "gainOverEv": {
+          "n": 20000,
+          "meanDiff": 0,
+          "meanDiffExact": 0,
+          "ci95": [
+            0,
+            0
+          ],
+          "nightsDiffering": 0
+        }
+      },
+      {
+        "position": 8,
+        "picks": [
+          8,
+          9,
+          24
+        ],
+        "evTurn": {
+          "n": 20000,
+          "mean": 15.0081,
+          "ci95": [
+            14.9636,
+            15.0526
+          ],
+          "median": 14.9808,
+          "sd": 3.2095,
+          "p10": 10.4509,
+          "p90": 19.2082,
+          "min": 6.8744,
+          "max": 54.0908,
+          "pAtLeastPaid": 0.0523,
+          "pAtLeastPaidCi95": [
+            0.04921,
+            0.05539
+          ],
+          "chaseRate": 0,
+          "chaseRateCi95": [
+            0,
+            0
+          ]
+        },
+        "gainOverEv": {
+          "n": 20000,
+          "meanDiff": 0.0014,
+          "meanDiffExact": 0.0014095973,
+          "ci95": [
+            -0.001,
+            0.0038
+          ],
+          "nightsDiffering": 0.0067
+        }
+      }
+    ],
+    "pickCurve": [
+      {
+        "pick": 1,
+        "position": 1,
+        "meanValue": 11.7059,
+        "slabRate": 0.95415,
+        "chaseRate": 0.15235
+      },
+      {
+        "pick": 2,
+        "position": 2,
+        "meanValue": 12.6303,
+        "slabRate": 0.84645,
+        "chaseRate": 0.16725
+      },
+      {
+        "pick": 3,
+        "position": 3,
+        "meanValue": 13.5169,
+        "slabRate": 0.6805,
+        "chaseRate": 0.17475
+      },
+      {
+        "pick": 4,
+        "position": 4,
+        "meanValue": 13.791,
+        "slabRate": 0.5081,
+        "chaseRate": 0.1717
+      },
+      {
+        "pick": 5,
+        "position": 5,
+        "meanValue": 13.4641,
+        "slabRate": 0.5105,
+        "chaseRate": 0.1627
+      },
+      {
+        "pick": 6,
+        "position": 6,
+        "meanValue": 13.527,
+        "slabRate": 0.52115,
+        "chaseRate": 0.16375
+      },
+      {
+        "pick": 7,
+        "position": 7,
+        "meanValue": 7.4893,
+        "slabRate": 0.47505,
+        "chaseRate": 0.00735
+      },
+      {
+        "pick": 8,
+        "position": 8,
+        "meanValue": 6.5778,
+        "slabRate": 0.4659,
+        "chaseRate": 0.00015
+      },
+      {
+        "pick": 9,
+        "position": 8,
+        "meanValue": 6.0191,
+        "slabRate": 0.28745,
+        "chaseRate": 0
+      },
+      {
+        "pick": 10,
+        "position": 7,
+        "meanValue": 4.0613,
+        "slabRate": 0.0431,
+        "chaseRate": 0
+      },
+      {
+        "pick": 11,
+        "position": 6,
+        "meanValue": 3.9369,
+        "slabRate": 0.0471,
+        "chaseRate": 0
+      },
+      {
+        "pick": 12,
+        "position": 5,
+        "meanValue": 3.8183,
+        "slabRate": 0.0483,
+        "chaseRate": 0
+      },
+      {
+        "pick": 13,
+        "position": 4,
+        "meanValue": 3.6964,
+        "slabRate": 0.05275,
+        "chaseRate": 0
+      },
+      {
+        "pick": 14,
+        "position": 3,
+        "meanValue": 3.5785,
+        "slabRate": 0.05595,
+        "chaseRate": 0
+      },
+      {
+        "pick": 15,
+        "position": 2,
+        "meanValue": 3.4644,
+        "slabRate": 0.06115,
+        "chaseRate": 0
+      },
+      {
+        "pick": 16,
+        "position": 1,
+        "meanValue": 3.3484,
+        "slabRate": 0.0603,
+        "chaseRate": 0
+      },
+      {
+        "pick": 17,
+        "position": 1,
+        "meanValue": 3.2326,
+        "slabRate": 0.0613,
+        "chaseRate": 0
+      },
+      {
+        "pick": 18,
+        "position": 2,
+        "meanValue": 3.1154,
+        "slabRate": 0.05775,
+        "chaseRate": 0
+      },
+      {
+        "pick": 19,
+        "position": 3,
+        "meanValue": 2.9987,
+        "slabRate": 0.058,
+        "chaseRate": 0
+      },
+      {
+        "pick": 20,
+        "position": 4,
+        "meanValue": 2.8812,
+        "slabRate": 0.0497,
+        "chaseRate": 0
+      },
+      {
+        "pick": 21,
+        "position": 5,
+        "meanValue": 2.7637,
+        "slabRate": 0.0432,
+        "chaseRate": 0
+      },
+      {
+        "pick": 22,
+        "position": 6,
+        "meanValue": 2.6457,
+        "slabRate": 0.04085,
+        "chaseRate": 0
+      },
+      {
+        "pick": 23,
+        "position": 7,
+        "meanValue": 2.5268,
+        "slabRate": 0.03535,
+        "chaseRate": 0
+      },
+      {
+        "pick": 24,
+        "position": 8,
+        "meanValue": 2.4097,
+        "slabRate": 0.03595,
+        "chaseRate": 0
+      }
+    ]
+  },
+  "solo": {
+    "definition": "the same 24-card pack cut into eight random 3-card hands with no draft; expected value 3/24 of the pack = 92% of $20",
+    "packs": 160000,
+    "n": 160000,
+    "mean": 18.3999,
+    "ci95": [
+      18.3328,
+      18.4671
+    ],
+    "median": 14.2561,
+    "sd": 13.7051,
+    "p10": 9.1816,
+    "p90": 50.3678,
+    "min": 6.6754,
+    "max": 66.2905,
+    "pAtLeastPaid": 0.19215,
+    "pAtLeastPaidCi95": [
+      0.19022,
+      0.19408
+    ],
+    "chaseRate": 0.125,
+    "chaseRateCi95": [
+      0.12338,
+      0.12662
+    ],
+    "draftSeats": {
+      "average seat, all-ev table": {
+        "n": 160000,
+        "mean": 18.3999,
+        "ci95": [
+          18.3385,
+          18.4614
+        ],
+        "median": 14.9998,
+        "sd": 12.5464,
+        "p10": 9.6945,
+        "p90": 50.5441,
+        "min": 6.8744,
+        "max": 54.2456,
+        "pAtLeastPaid": 0.13159,
+        "pAtLeastPaidCi95": [
+          0.12994,
+          0.13325
+        ],
+        "chaseRate": 0.125,
+        "chaseRateCi95": [
+          0.12338,
+          0.12662
+        ]
+      },
+      "best position (4), all-ev table": {
+        "n": 20000,
+        "mean": 20.3687,
+        "ci95": [
+          20.1743,
+          20.5631
+        ],
+        "median": 15.3417,
+        "sd": 14.0263,
+        "p10": 9.8898,
+        "p90": 50.67,
+        "min": 8.5939,
+        "max": 53.7822,
+        "pAtLeastPaid": 0.1717,
+        "pAtLeastPaidCi95": [
+          0.16647,
+          0.17693
+        ],
+        "chaseRate": 0.1717,
+        "chaseRateCi95": [
+          0.16647,
+          0.17693
+        ]
+      },
+      "worst position (7), all-ev table": {
+        "n": 20000,
+        "mean": 14.0774,
+        "ci95": [
+          14.019,
+          14.1358
+        ],
+        "median": 14.5527,
+        "sd": 4.2169,
+        "p10": 9.7222,
+        "p90": 17.085,
+        "min": 8.2445,
+        "max": 51.5725,
+        "pAtLeastPaid": 0.00735,
+        "pAtLeastPaidCi95": [
+          0.00617,
+          0.00853
+        ],
+        "chaseRate": 0.00735,
+        "chaseRateCi95": [
+          0.00617,
+          0.00853
+        ]
+      },
+      "random, mixed field": {
+        "n": 20000,
+        "mean": 11.7825,
+        "ci95": [
+          11.6718,
+          11.8932
+        ],
+        "median": 9.4483,
+        "sd": 7.9873,
+        "p10": 8.2696,
+        "p90": 15.3725,
+        "min": 6.8157,
+        "max": 59.145,
+        "pAtLeastPaid": 0.0404,
+        "pAtLeastPaidCi95": [
+          0.03767,
+          0.04313
+        ],
+        "chaseRate": 0.0372,
+        "chaseRateCi95": [
+          0.03458,
+          0.03982
+        ],
+        "vsGreedy": {
+          "n": 20000,
+          "meanDiff": -2.9421,
+          "meanDiffExact": -2.9420963554,
+          "ci95": [
+            -3.0549,
+            -2.8293
+          ],
+          "nightsDiffering": 0.9981
+        },
+        "vsRandom": {
+          "n": 20000,
+          "meanDiff": 0,
+          "meanDiffExact": 0,
+          "ci95": [
+            0,
+            0
+          ],
+          "nightsDiffering": 0
+        },
+        "meanByPosition": [
+          12.211,
+          12.0113,
+          11.846,
+          12.0633,
+          11.6464,
+          11.5073,
+          11.4441,
+          11.5308
+        ]
+      },
+      "greedy, mixed field": {
+        "n": 20000,
+        "mean": 14.7246,
+        "ci95": [
+          14.693,
+          14.7563
+        ],
+        "median": 15.1572,
+        "sd": 2.2851,
+        "p10": 10.5801,
+        "p90": 17.2876,
+        "min": 9.1529,
+        "max": 20.0032,
+        "pAtLeastPaid": 0.00005,
+        "pAtLeastPaidCi95": [
+          0,
+          0.00015
+        ],
+        "chaseRate": 0,
+        "chaseRateCi95": [
+          0,
+          0
+        ],
+        "vsGreedy": {
+          "n": 20000,
+          "meanDiff": 0,
+          "meanDiffExact": 0,
+          "ci95": [
+            0,
+            0
+          ],
+          "nightsDiffering": 0
+        },
+        "vsRandom": {
+          "n": 20000,
+          "meanDiff": 2.9421,
+          "meanDiffExact": 2.9420963554,
+          "ci95": [
+            2.8293,
+            3.0549
+          ],
+          "nightsDiffering": 0.9981
+        },
+        "meanByPosition": [
+          16.879,
+          16.4008,
+          15.9551,
+          15.3932,
+          14.5451,
+          13.7177,
+          12.7815,
+          12.1246
+        ]
+      },
+      "slab-hunter, mixed field": {
+        "n": 20000,
+        "mean": 20.2124,
+        "ci95": [
+          19.997,
+          20.4279
+        ],
+        "median": 13.9777,
+        "sd": 15.5472,
+        "p10": 9.848,
+        "p90": 50.773,
+        "min": 7.9238,
+        "max": 59.408,
+        "pAtLeastPaid": 0.19685,
+        "pAtLeastPaidCi95": [
+          0.19134,
+          0.20236
+        ],
+        "chaseRate": 0.1955,
+        "chaseRateCi95": [
+          0.19,
+          0.201
+        ],
+        "vsGreedy": {
+          "n": 20000,
+          "meanDiff": 5.4878,
+          "meanDiffExact": 5.487809082449999,
+          "ci95": [
+            5.2739,
+            5.7018
+          ],
+          "nightsDiffering": 0.6515
+        },
+        "vsRandom": {
+          "n": 20000,
+          "meanDiff": 8.4299,
+          "meanDiffExact": 8.42990543785,
+          "ci95": [
+            8.1969,
+            8.6629
+          ],
+          "nightsDiffering": 0.9978
+        },
+        "meanByPosition": [
+          18.1191,
+          19.3977,
+          19.2233,
+          20.094,
+          19.5352,
+          20.2328,
+          21.0767,
+          24.0207
+        ]
+      },
+      "ev, mixed field": {
+        "n": 20000,
+        "mean": 21.7254,
+        "ci95": [
+          21.5076,
+          21.9432
+        ],
+        "median": 15.3837,
+        "sd": 15.7144,
+        "p10": 9.8683,
+        "p90": 51.2358,
+        "min": 7.4544,
+        "max": 64.0297,
+        "pAtLeastPaid": 0.2546,
+        "pAtLeastPaidCi95": [
+          0.24856,
+          0.26064
+        ],
+        "chaseRate": 0.1943,
+        "chaseRateCi95": [
+          0.18882,
+          0.19978
+        ],
+        "vsGreedy": {
+          "n": 20000,
+          "meanDiff": 7.0008,
+          "meanDiffExact": 7.0007729583,
+          "ci95": [
+            6.7831,
+            7.2185
+          ],
+          "nightsDiffering": 0.9537
+        },
+        "vsRandom": {
+          "n": 20000,
+          "meanDiff": 9.9429,
+          "meanDiffExact": 9.9428693137,
+          "ci95": [
+            9.7073,
+            10.1784
+          ],
+          "nightsDiffering": 0.99785
+        },
+        "meanByPosition": [
+          19.3343,
+          20.6257,
+          20.453,
+          21.3743,
+          20.895,
+          21.9437,
+          23.0195,
+          26.1577
+        ]
+      },
+      "ev-turn, mixed field": {
+        "n": 20000,
+        "mean": 21.7301,
+        "ci95": [
+          21.5123,
+          21.9478
+        ],
+        "median": 15.3898,
+        "sd": 15.7122,
+        "p10": 9.8683,
+        "p90": 51.2358,
+        "min": 7.4544,
+        "max": 64.0297,
+        "pAtLeastPaid": 0.2546,
+        "pAtLeastPaidCi95": [
+          0.24856,
+          0.26064
+        ],
+        "chaseRate": 0.1943,
+        "chaseRateCi95": [
+          0.18882,
+          0.19978
+        ],
+        "vsGreedy": {
+          "n": 20000,
+          "meanDiff": 7.0054,
+          "meanDiffExact": 7.00542468755,
+          "ci95": [
+            6.7878,
+            7.2231
+          ],
+          "nightsDiffering": 0.9543
+        },
+        "vsRandom": {
+          "n": 20000,
+          "meanDiff": 9.9475,
+          "meanDiffExact": 9.947521042950001,
+          "ci95": [
+            9.712,
+            10.183
+          ],
+          "nightsDiffering": 0.99785
+        },
+        "meanByPosition": [
+          19.3343,
+          20.6257,
+          20.453,
+          21.3743,
+          20.895,
+          21.9437,
+          23.0195,
+          26.1949
+        ]
+      }
+    }
+  },
+  "sanity": {
+    "nights": 20000,
+    "drafts": 260000,
+    "violations": 0,
+    "firstViolations": [],
+    "roundingMicros": {
+      "min": 18,
+      "max": 2942,
+      "mean": 578.2444,
+      "bound": 240000
+    },
+    "chaseBySymbol": {
+      "SOL": 6706,
+      "ETH": 6683,
+      "BTC": 6611
+    }
+  },
+  "runtime": {
+    "node": "v24.13.0",
+    "dealSeconds": 3.6881,
+    "simulateSeconds": 2.6716,
+    "totalSeconds": 6.4406,
+    "drafts": 260000
+  }
+}
