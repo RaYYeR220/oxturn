@@ -10,6 +10,15 @@ Read the slabs and a $20 seat returns **$21.73** on average, **$7.00 more** than
 
 [Play a night](https://oxturn.vercel.app/lobby) · [Verify any night](https://oxturn.vercel.app/verify) · [How it works](https://oxturn.vercel.app/how) · [For judges: review in five minutes](JUDGES.md)
 
+![The table room after a night: 24 cards of real tokens, who drafted each one and when, which were slabs, and the Chase](docs/img/table-room.jpg)
+
+| | |
+|---|---|
+| ![Landing: the last night drafted, replayed as the pack's dollars pouring into the eight seats](docs/img/landing.jpg) | ![Lobby: tables filling, nights in progress, and live counts of private payments, fees to the vault, VRF rips and referee picks](docs/img/lobby.jpg) |
+| The landing replays the last real night: every dot is ten cents of the pack, poured into the seat that drafted it. | The lobby's numbers come from the chain: seats paid by private payment, platform fees in the vault, VRF rips, referee picks. |
+| ![Verify: a closed night re-derived in the browser from its published seed, nine checks green](docs/img/verify.jpg) | |
+| Any closed night re-derives in your browser from the seed it published. | |
+
 ---
 
 ## Why this exists
