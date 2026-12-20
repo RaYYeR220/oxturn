@@ -6,7 +6,7 @@ import http, { type IncomingMessage, type ServerResponse } from "node:http";
 import { CATALOGUE, CARDS, NONE, PLATFORM_FEE_BPS, SEATS, STATUS, STATUS_NAME, TIER, TIER_NAME, chaseOdds, hauls, seatOnClock, type TableView } from "@oxturn/sdk";
 import { base, config, deployment, house, net, ox } from "./context.ts";
 import { ledger } from "./ledger.ts";
-import { Refusal, parsePlayer, relaySeat, welcome } from "./onboarding.ts";
+import { Refusal, parsePlayer, relaySeat, relayWithdraw, welcome } from "./onboarding.ts";
 import { houseSolNow, regulars } from "./regulars.ts";
 import { nameOf, regularOf } from "./roster.ts";
 import { store } from "./store.ts";
@@ -309,6 +309,10 @@ async function route(req: IncomingMessage, res: ServerResponse) {
     const body = await readBody(req);
     const player = parsePlayer(body.player);
     return send(res, 200, await relaySeat(player, Number(body.tableId), clientIp(req)));
+  }
+  if (m === "POST" && p === "/api/relay/withdraw") {
+    const body = await readBody(req);
+    return send(res, 200, await relayWithdraw(parsePlayer(body.player), body.mint, body.amount));
   }
   return send(res, 404, { error: "not found" });
 }

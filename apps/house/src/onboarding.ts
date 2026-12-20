@@ -3,9 +3,9 @@
  * opened inside the rollup, and seat deposits the House co-signs and pays the
  * network fees for.
  */
-import { PublicKey } from "@solana/web3.js";
+import { PublicKey, TransactionMessage, VersionedTransaction } from "@solana/web3.js";
 import { createAssociatedTokenAccountIdempotentInstruction, createMintToInstruction, createTransferInstruction } from "@solana/spl-token";
-import { ensureMagicAtaDestinationIx } from "@magicblock-labs/ephemeral-rollups-sdk";
+import { ensureMagicAtaDestinationIx, withdrawSpl } from "@magicblock-labs/ephemeral-rollups-sdk";
 import { STATUS, platformFee, seatDepositTx } from "@oxturn/sdk";
 import { base, config, house, houseRollup, log, ox, send, sendBase, short, usd } from "./context.ts";
 import { ledger, relayed } from "./ledger.ts";
@@ -55,6 +55,8 @@ const welcomeAll = new Limiter(config.welcomeGlobalHour);
 const relayByPlayer = new Limiter(config.relayPerPlayerHour);
 const relayByIp = new Limiter(config.relayPerIpHour);
 const relayAll = new Limiter(config.relayGlobalHour);
+const withdrawByPlayer = new Limiter(10);
+const withdrawAll = new Limiter(200);
 
 async function baseUsdc(owner: PublicKey): Promise<bigint> {
   try {
@@ -168,6 +170,40 @@ export async function relaySeat(player: PublicKey, tableId: number, ip: string) 
     table: t.address.toBase58(),
     feePayer: house.publicKey.toBase58(),
   };
+}
+
+/**
+ * Builds a withdrawal from the player's private balance to their own Solana
+ * token account, signed by the House as fee payer, so a guest with no SOL can
+ * still take their cards home. The player signs as the token owner.
+ */
+export async function relayWithdraw(player: PublicKey, mintStr: unknown, amountStr: unknown) {
+  let mint: PublicKey;
+  try {
+    mint = new PublicKey(String(mintStr));
+  } catch {
+    throw new Refusal(400, "mint must be a public key");
+  }
+  if (!ox.mints.some((m) => m.equals(mint)) && !ox.usdcMint.equals(mint)) throw new Refusal(400, "not a token Oxturn deals");
+  let amount: bigint;
+  try {
+    amount = BigInt(String(amountStr));
+  } catch {
+    throw new Refusal(400, "amount must be an integer in base units");
+  }
+  if (amount <= 0n) throw new Refusal(400, "amount must be positive");
+  const k = player.toBase58();
+  if (!withdrawByPlayer.take(k)) throw new Refusal(429, "too many withdrawals for this wallet, try again later");
+  if (!withdrawAll.take("all")) {
+    withdrawByPlayer.give(k);
+    throw new Refusal(429, "the relay is busy, try again in a minute");
+  }
+  const ixs = await withdrawSpl(player, mint, amount, { validator: ox.net.teeValidator, payer: house.publicKey, magicAtaSource: true, initAtasIfMissing: true });
+  const { blockhash } = await base.getLatestBlockhash("confirmed");
+  const tx = new VersionedTransaction(new TransactionMessage({ payerKey: house.publicKey, recentBlockhash: blockhash, instructions: ixs }).compileToV0Message());
+  tx.sign([house]);
+  store.bump("withdrawsRelayed");
+  return { tx: Buffer.from(tx.serialize()).toString("base64"), feePayer: house.publicKey.toBase58() };
 }
 
 export const seatFee = (price: bigint) => platformFee(price);
