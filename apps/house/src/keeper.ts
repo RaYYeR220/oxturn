@@ -4,7 +4,8 @@
  * deliver every card, close. Each of these steps is permissionless on-chain;
  * the keeper just makes sure none of them waits for someone to click.
  */
-import { CARDS, NONE, STATUS, decodeTable, seatOnClock, type TableView } from "@oxturn/sdk";
+import { PublicKey } from "@solana/web3.js";
+import { CARDS, FALLBACK_GRACE_SLOTS, NONE, STATUS, decodeTable, seatOnClock, type TableView } from "@oxturn/sdk";
 import { base, errorName, house, houseRollup, log, ox, send } from "./context.ts";
 import { autoMade, knowSig, ledger } from "./ledger.ts";
 import { regularOf } from "./roster.ts";
@@ -74,6 +75,26 @@ async function postSeal(id: number) {
   store.setMeta(id, { posted: true, postSig: r.signature });
   store.emit({ kind: "sealed", table: id, layer: "rollup", sig: r.signature, text: `Table ${id}: the dealt table and its commitment to the pack were committed to Solana before the first pick`, data: {} });
   log(`table ${id} sealed to Solana (${r.ms} ms)`);
+  await armReferee(id);
+}
+
+/** Hands the pick clock to the table's own MagicBlock Hydra crank. */
+async function armReferee(id: number) {
+  const er = await houseRollup.get();
+  const table = ox.tableAddress(id);
+  const live = await ox.fetchTable(er, table);
+  if (!live || live.status !== STATUS.DRAFTING || !live.crank.equals(PublicKey.default)) return;
+  const r = await send(er, [await ox.armRefereeIx(house.publicKey, table)], [house], { label: "arm_referee", onSigned: (s) => knowSig(`referee:${id}`, s) });
+  store.setMeta(id, { refereeSig: r.signature });
+  store.emit({
+    kind: "referee",
+    table: id,
+    layer: "rollup",
+    sig: r.signature,
+    text: `Table ${id}: a MagicBlock Hydra crank now referees the pick clock and picks for any seat that runs out of time`,
+    data: { crank: ox.crankAddress(table).toBase58() },
+  });
+  log(`table ${id} referee armed (${r.ms} ms)`);
 }
 
 function drafting(id: number, t: TableView) {
@@ -96,10 +117,16 @@ function drafting(id: number, t: TableView) {
       await postSeal(id);
     });
   }
+  if (meta.posted && t.crank.equals(PublicKey.default) && !busy(`post:${id}`)) {
+    void act(`referee:${id}`, () => armReferee(id), { once: true });
+  }
   const seat = seatOnClock(t);
   if (seat === null) return;
   const k = t.picksMade;
-  if (ledger.slot > Number(t.deadline)) {
+  // The referee crank makes timed-out picks; the House steps in only if no
+  // cranker showed up within the grace period (or the referee isn't armed).
+  const grace = t.crank.equals(PublicKey.default) ? 0 : FALLBACK_GRACE_SLOTS;
+  if (ledger.slot > Number(t.deadline) + grace) {
     void act(`auto:${id}:${k}`, async () => {
       const er = await houseRollup.get();
       const r = await send(er, [await ox.autoPickIx(house.publicKey, t.address)], [house], {

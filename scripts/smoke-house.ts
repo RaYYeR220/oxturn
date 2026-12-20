@@ -148,7 +148,7 @@ async function main() {
         handled.add(k);
         myPicks.push({ k, card: card.index, auto: true, ms: null, waitedMs: Date.now() - skipStart });
         T.autoPickAfterMs = Date.now() - skipStart;
-        log(`pick ${k}: auto-picked by the House after ${T.autoPickAfterMs} ms → ${card.symbol} $${Number(card.value) / 1e6}`);
+        log(`pick ${k}: auto-picked by the clock after ${T.autoPickAfterMs} ms → ${card.symbol} $${Number(card.value) / 1e6}`);
       }
     }
     if (view.statusCode === 4 && !T.draftMs) {

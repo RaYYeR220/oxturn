@@ -14,6 +14,7 @@ export type EventKind =
   | "ripped"
   | "dealt"
   | "sealed"
+  | "referee"
   | "pick"
   | "delivered"
   | "closed"
@@ -48,6 +49,8 @@ export interface TableMeta {
   /** Dealt table committed to Solana. */
   posted?: boolean;
   postSig?: string;
+  /** The referee crank was armed by this transaction. */
+  refereeSig?: string;
   seatChangedAt?: number;
   botNight?: boolean;
   openedAt?: number;
