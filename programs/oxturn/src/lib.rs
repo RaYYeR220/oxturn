@@ -39,7 +39,7 @@ use constants::*;
 use error::OxturnError;
 use state::*;
 
-declare_id!("f4jSQGxyU92x989VenJNzZN2n34vTEmaJXpWi7VyPob");
+declare_id!("8HRJpdHjjT5Y6rHCJy2mPjY7BoECZyTF1XMBScbbMXBH");
 
 const PROGRAM_IDENTITY: Pubkey = program_identity_pubkey(&crate::ID);
 /// The VRF program signs callbacks with this PDA, derived at compile time.

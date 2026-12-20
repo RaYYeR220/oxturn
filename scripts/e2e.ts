@@ -33,7 +33,7 @@ import { ROOT, baseConnection, client, er, loadKeypair, loadOrCreateKeypair, log
 
 const SEAT_PRICE = 20_000_000n; // $20
 const RTP_BPS = 9200;
-const PICK_SLOTS = 300; // ~3 s, so the timeout case runs fast
+const PICK_SLOTS = 1000; // 10 s, the production clock
 const TIMEOUT_PICK = 5; // this pick is left to run out and gets auto-picked
 
 const base = baseConnection();
@@ -148,9 +148,12 @@ async function main() {
   log("dealt", dealt.ms, "ms");
   const posted = await sendAndConfirm(eh, [await ox.postSealIx(house.publicKey, table)], [house], { label: "post_seal" });
   log("seal posted to Solana", posted.ms, "ms");
+  const armed = await sendAndConfirm(eh, [await ox.armRefereeIx(house.publicKey, table)], [house], { label: "arm_referee" });
+  log("referee crank armed", armed.ms, "ms", ox.crankAddress(table).toBase58());
+  await expectFail("calling the referee directly (not from its crank)", "IncorrectAuthority", async () => sendAndConfirm(eh, [await ox.refereeIx(table)], [house], { label: "fake referee" }));
   t = (await fetchT(table))!;
   log("pack $", Number(t.packValue) / 1e6, "slabs $", Number(t.slabsValue) / 1e6, "order", t.order.join(","));
-  results.deal = { dealSig: dealt.signature, postSig: posted.signature, packValue: t.packValue.toString(), slabsValue: t.slabsValue.toString(), order: t.order };
+  results.deal = { dealSig: dealt.signature, postSig: posted.signature, armSig: armed.signature, crank: ox.crankAddress(table).toBase58(), packValue: t.packValue.toString(), slabsValue: t.slabsValue.toString(), order: t.order };
   const faceUp = t.cards.filter((c) => c.revealed).length;
   log("face-up", faceUp, "sealed", t.cards.filter((c) => c.sealed && !c.revealed).length);
 
@@ -158,6 +161,8 @@ async function main() {
   const pickLog: { k: number; seat: number; card: number; auto: boolean; ms: number; sig: string; sealed: boolean; tier: number; value: string }[] = [];
   let triedNegatives = false;
   while (t.status === STATUS.DRAFTING) {
+    t = (await fetchT(table))!;
+    if (t.status !== STATUS.DRAFTING) break;
     const seat = seatOnClock(t)!;
     const k = t.picksMade;
     const who = players.find((p) => p.publicKey.equals(t.seats[seat]))!;
@@ -172,12 +177,21 @@ async function main() {
     let auto = false;
     let card: number;
     if (k === TIMEOUT_PICK) {
+      // Nobody picks: the referee crank has to.
       const deadline = t.deadline;
-      await waitFor("clock to run out", async () => (await eh.getSlot()) > Number(deadline), 30_000, 200);
-      r = await sendAndConfirm(eh, [await ox.autoPickIx(house.publicKey, table)], [house], { label: "auto_pick" });
+      await waitFor("clock to run out", async () => (await eh.getSlot()) > Number(deadline), 30_000, 100);
+      await expectFail("manual timed-out pick inside the referee's grace", "ClockRunning", async () => sendAndConfirm(eh, [await ox.autoPickIx(house.publicKey, table)], [house], { label: "manual auto" }));
+      const tw = Date.now();
+      const after = await waitFor("referee pick", async () => {
+        const v = await fetchT(table);
+        return v && v.picksMade > k ? v : null;
+      }, 30_000, 100);
+      const slotNow = await eh.getSlot();
+      r = { ms: Date.now() - tw, signature: "by the referee crank" };
       auto = true;
-      const after = (await fetchT(table))!;
       card = after.cards.findIndex((c) => c.pickNo === k);
+      results.referee = { pick: k, autoPicks: after.autoPicks, slotsLateAtMost: slotNow - Number(deadline), seenMsAfterDeadline: r.ms };
+      log("referee crank picked for the timed-out seat", `≤${slotNow - Number(deadline)} slots after the deadline`);
     } else {
       // Even seats chase slabs while they're left; odd seats take the best face-up card.
       const open = t.cards.map((c, i) => ({ c, i })).filter(({ c }) => c.pickedBy === NONE);

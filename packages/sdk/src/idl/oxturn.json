@@ -1,5 +1,5 @@
 {
-  "address": "f4jSQGxyU92x989VenJNzZN2n34vTEmaJXpWi7VyPob",
+  "address": "8HRJpdHjjT5Y6rHCJy2mPjY7BoECZyTF1XMBScbbMXBH",
   "metadata": {
     "name": "oxturn",
     "version": "0.1.0",
@@ -8,10 +8,76 @@
   },
   "instructions": [
     {
+      "name": "arm_referee",
+      "docs": [
+        "Arms the table's referee: a MagicBlock Hydra crank that wakes every",
+        "`REFEREE_INTERVAL_SLOTS` blocks inside the rollup and makes the pick for",
+        "any seat whose clock has run out. Permissionless, once per table."
+      ],
+      "discriminator": [
+        185,
+        103,
+        191,
+        228,
+        123,
+        199,
+        205,
+        114
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "signer": true
+        },
+        {
+          "name": "table",
+          "writable": true
+        },
+        {
+          "name": "seal",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  101,
+                  97,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "table"
+              }
+            ]
+          }
+        },
+        {
+          "name": "crank",
+          "writable": true
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "address": "MagicVau1t999999999999999999999999999999999"
+        },
+        {
+          "name": "magic_program",
+          "address": "Magic11111111111111111111111111111111111111"
+        },
+        {
+          "name": "hydra_program"
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "auto_pick",
       "docs": [
-        "When the clock runs out, anyone can make the pick for the seat: the best",
-        "face-up card, or a slab if none is left."
+        "Liveness fallback: when the clock has run out (and, if the referee crank",
+        "is armed, a further grace period has passed), anyone can make the pick",
+        "for the seat: the best face-up card, or a slab if none is left."
       ],
       "discriminator": [
         25,
@@ -333,38 +399,38 @@
             "program": {
               "kind": "const",
               "value": [
-                9,
-                192,
-                74,
-                73,
-                41,
-                226,
-                102,
-                136,
-                192,
-                95,
-                24,
-                103,
-                211,
-                20,
-                105,
-                72,
-                183,
-                52,
-                12,
-                52,
+                108,
+                54,
+                149,
+                242,
                 223,
-                32,
+                80,
+                4,
+                35,
+                140,
+                24,
+                50,
+                233,
+                23,
+                103,
+                169,
+                137,
+                54,
+                226,
+                22,
+                66,
+                243,
+                106,
+                117,
+                29,
+                0,
+                137,
+                146,
+                36,
+                160,
+                34,
                 62,
-                204,
-                135,
-                124,
-                20,
-                205,
-                73,
-                111,
-                75,
-                166
+                76
               ]
             }
           }
@@ -466,7 +532,7 @@
         },
         {
           "name": "owner_program",
-          "address": "f4jSQGxyU92x989VenJNzZN2n34vTEmaJXpWi7VyPob"
+          "address": "8HRJpdHjjT5Y6rHCJy2mPjY7BoECZyTF1XMBScbbMXBH"
         },
         {
           "name": "delegation_program",
@@ -527,38 +593,38 @@
             "program": {
               "kind": "const",
               "value": [
-                9,
-                192,
-                74,
-                73,
-                41,
-                226,
-                102,
-                136,
-                192,
-                95,
-                24,
-                103,
-                211,
-                20,
-                105,
-                72,
-                183,
-                52,
-                12,
-                52,
+                108,
+                54,
+                149,
+                242,
                 223,
-                32,
+                80,
+                4,
+                35,
+                140,
+                24,
+                50,
+                233,
+                23,
+                103,
+                169,
+                137,
+                54,
+                226,
+                22,
+                66,
+                243,
+                106,
+                117,
+                29,
+                0,
+                137,
+                146,
+                36,
+                160,
+                34,
                 62,
-                204,
-                135,
-                124,
-                20,
-                205,
-                73,
-                111,
-                75,
-                166
+                76
               ]
             }
           }
@@ -684,38 +750,38 @@
             "program": {
               "kind": "const",
               "value": [
-                9,
-                192,
-                74,
-                73,
-                41,
-                226,
-                102,
-                136,
-                192,
-                95,
-                24,
-                103,
-                211,
-                20,
-                105,
-                72,
-                183,
-                52,
-                12,
-                52,
+                108,
+                54,
+                149,
+                242,
                 223,
-                32,
+                80,
+                4,
+                35,
+                140,
+                24,
+                50,
+                233,
+                23,
+                103,
+                169,
+                137,
+                54,
+                226,
+                22,
+                66,
+                243,
+                106,
+                117,
+                29,
+                0,
+                137,
+                146,
+                36,
+                160,
+                34,
                 62,
-                204,
-                135,
-                124,
-                20,
-                205,
-                73,
-                111,
-                75,
-                166
+                76
               ]
             }
           }
@@ -817,7 +883,7 @@
         },
         {
           "name": "owner_program",
-          "address": "f4jSQGxyU92x989VenJNzZN2n34vTEmaJXpWi7VyPob"
+          "address": "8HRJpdHjjT5Y6rHCJy2mPjY7BoECZyTF1XMBScbbMXBH"
         },
         {
           "name": "delegation_program",
@@ -1064,7 +1130,7 @@
         {
           "name": "vrf_program_identity",
           "signer": true,
-          "address": "2cfn5PXby62Q6mACv5z6VJ4mWAUeAeScKoR1fT8HtjzK"
+          "address": "AWQE6t3kJUYjnzBpjmUEp1iWKHmPup7sVbmYHFpoF36f"
         },
         {
           "name": "table",
@@ -1503,6 +1569,54 @@
       ]
     },
     {
+      "name": "referee",
+      "docs": [
+        "Run by the table's Hydra crank only. When the seat on the clock has run",
+        "out of time, it picks for them; otherwise it does nothing."
+      ],
+      "discriminator": [
+        102,
+        122,
+        253,
+        130,
+        67,
+        107,
+        154,
+        170
+      ],
+      "accounts": [
+        {
+          "name": "table",
+          "writable": true
+        },
+        {
+          "name": "seal",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  101,
+                  97,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "table"
+              }
+            ]
+          }
+        },
+        {
+          "name": "instructions_sysvar",
+          "address": "Sysvar1nstructions1111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "seal_permission",
       "docs": [
         "Locks the seal with no reader at all. Nobody, the House included, can see",
@@ -1844,6 +1958,77 @@
         {
           "name": "client_seed",
           "type": "u8"
+        }
+      ]
+    },
+    {
+      "name": "withdraw_stock",
+      "docs": [
+        "The House takes unreserved stock back out of the pool. Reserved stock",
+        "(cards dealt but not yet delivered) can never leave."
+      ],
+      "discriminator": [
+        42,
+        142,
+        30,
+        190,
+        242,
+        139,
+        98,
+        106
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true,
+          "relations": [
+            "house"
+          ]
+        },
+        {
+          "name": "house"
+        },
+        {
+          "name": "pool",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  111,
+                  111,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "house"
+              }
+            ]
+          }
+        },
+        {
+          "name": "pool_ata",
+          "writable": true
+        },
+        {
+          "name": "authority_ata",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": [
+        {
+          "name": "slot",
+          "type": "u8"
+        },
+        {
+          "name": "amount",
+          "type": "u64"
         }
       ]
     }
@@ -2698,6 +2883,13 @@
           {
             "name": "auto_picks",
             "type": "u8"
+          },
+          {
+            "name": "crank",
+            "docs": [
+              "The Hydra crank that referees the pick clock (default until armed)."
+            ],
+            "type": "pubkey"
           },
           {
             "name": "created_at",

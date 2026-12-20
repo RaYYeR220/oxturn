@@ -22,6 +22,9 @@ export const NONE = 255;
 
 /** Seat money pays this platform fee (bps) on its way into the rollup. */
 export const PLATFORM_FEE_BPS = 250n;
+/** The referee crank wakes this often (rollup blocks); a manual timed-out pick waits this much longer. */
+export const REFEREE_INTERVAL_SLOTS = 50;
+export const FALLBACK_GRACE_SLOTS = 1000;
 
 export const TIER = { COMMON: 0, RARE: 1, CHASE: 2 } as const;
 export const TIER_NAME: Record<number, string> = { 0: "Common", 1: "Rare", 2: "Chase" };
@@ -68,6 +71,7 @@ export const MAGICBLOCK = {
   delegationProgram: new PublicKey("DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh"),
   vrfProgram: new PublicKey("Vrf1RNUjXmQGjmQrQLvJHs9SNkvDJEsRVFPkfSQUwGz"),
   esplProgram: new PublicKey("SPLxh1LVZzEkX99H6rqYizhytLWPZVV296zyYDPagv2"),
+  hydraEphemeral: new PublicKey("eHyd5BU8QffvHi4GnXwxrK4WpS7pM2x9UGKHBWii7mf"),
 } as const;
 
 export const KIND_MAJOR = 0;

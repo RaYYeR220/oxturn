@@ -81,6 +81,8 @@ export interface TableView {
   salt: Uint8Array;
   delivered: number;
   autoPicks: number;
+  /** The Hydra crank refereeing the pick clock (default key until armed). */
+  crank: PublicKey;
   createdAt: number;
   closedSlot: bigint;
 }
@@ -124,6 +126,7 @@ export function decodeTable(address: PublicKey, data: Buffer): TableView {
     salt: Uint8Array.from(r.salt),
     delivered: r.delivered,
     autoPicks: r.auto_picks,
+    crank: r.crank,
     createdAt: Number(r.created_at.toString()),
     closedSlot: big(r.closed_slot),
   };
@@ -191,6 +194,10 @@ export class Oxturn {
   }
   usdcAta(owner: PublicKey): PublicKey {
     return this.ata(owner, this.usdcMint);
+  }
+  /** The table's referee crank: Hydra PDA [b"crank", table, 32 zero bytes]. */
+  crankAddress(table: PublicKey): PublicKey {
+    return PublicKey.findProgramAddressSync([Buffer.from("crank"), table.toBuffer(), Buffer.alloc(32)], MAGICBLOCK.hydraEphemeral)[0];
   }
   permissionPda(account: PublicKey): PublicKey {
     return permissionPdaFromAccount(account);
@@ -335,6 +342,38 @@ export class Oxturn {
 
   async postSealIx(payer: PublicKey, table: PublicKey) {
     return this.program.methods.postSeal().accountsPartial({ payer, table }).instruction();
+  }
+
+  async armRefereeIx(payer: PublicKey, table: PublicKey) {
+    return this.program.methods
+      .armReferee()
+      .accountsPartial({
+        payer,
+        table,
+        seal: this.sealAddress(table),
+        crank: this.crankAddress(table),
+        vault: EPHEMERAL_VAULT_ID,
+        magicProgram: MAGIC_PROGRAM_ID,
+        hydraProgram: MAGICBLOCK.hydraEphemeral,
+      })
+      .instruction();
+  }
+
+  /** Only the table's crank may run this; exposed so tests can prove a direct call is refused. */
+  async refereeIx(table: PublicKey) {
+    return this.program.methods
+      .referee()
+      .accountsPartial({ table, seal: this.sealAddress(table), instructionsSysvar: new PublicKey("Sysvar1nstructions1111111111111111111111111") })
+      .instruction();
+  }
+
+  async withdrawStockIx(authority: PublicKey, slot: number, amount: bigint) {
+    const pool = this.poolAddress();
+    const mint = this.mints[slot];
+    return this.program.methods
+      .withdrawStock(slot, new BN(amount.toString()))
+      .accountsPartial({ authority, house: this.house, pool, poolAta: this.ata(pool, mint), authorityAta: this.ata(authority, mint), tokenProgram: TOKEN_PROGRAM_ID })
+      .instruction();
   }
 
   async pickIx(player: PublicKey, table: PublicKey, card: number) {
