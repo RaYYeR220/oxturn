@@ -29,9 +29,9 @@ import {
   sendRaw,
   type TableView,
 } from "@oxturn/sdk";
-import { ROOT, baseConnection, client, er, loadKeypair, loadOrCreateKeypair, log, sendBase, sleep, waitFor } from "./lib.ts";
+import { NET, NET_NAME, ROOT, baseConnection, client, er, loadKeypair, loadOrCreateKeypair, log, sendBase, sleep, waitFor } from "./lib.ts";
 
-const SEAT_PRICE = 20_000_000n; // $20
+const SEAT_PRICE = BigInt(process.env.SEAT_PRICE ?? 20_000_000); // $20 on devnet; $0.50 on mainnet
 const RTP_BPS = 9200;
 const PICK_SLOTS = 1000; // 10 s, the production clock
 const TIMEOUT_PICK = 5; // this pick is left to run out and gets auto-picked
@@ -39,9 +39,10 @@ const TIMEOUT_PICK = 5; // this pick is left to run out and gets auto-picked
 const base = baseConnection();
 const ox = client(base);
 const house = loadKeypair("keys/house.json");
-const players = Array.from({ length: SEATS }, (_, i) => loadOrCreateKeypair(`keys/e2e/p${i}.json`));
+const players = Array.from({ length: SEATS }, (_, i) => loadOrCreateKeypair(`keys/e2e${NET_NAME === "mainnet" ? "-mainnet" : ""}/p${i}.json`));
+const WELCOME = NET_NAME === "mainnet" ? 10_000n : 1_000_000n;
 const outsider = Keypair.generate();
-const results: Record<string, unknown> = { network: "devnet", program: ox.programId.toBase58(), startedAt: new Date().toISOString() };
+const results: Record<string, unknown> = { network: NET_NAME, program: ox.programId.toBase58(), startedAt: new Date().toISOString() };
 const refusals: { case: string; expected: string; got: string; ok: boolean }[] = [];
 
 const ERRORS: Record<number, string> = Object.fromEntries(((ox.program.idl as any).errors ?? []).map((e: any) => [e.code, e.name.charAt(0).toUpperCase() + e.name.slice(1)]));
@@ -72,7 +73,12 @@ async function main() {
     const ata = getAssociatedTokenAddressSync(ox.usdcMint, p.publicKey);
     const bal = await base.getTokenAccountBalance(ata).catch(() => null);
     if (!bal || BigInt(bal.value.amount) < 2n * SEAT_PRICE) {
-      fund.push(createAssociatedTokenAccountIdempotentInstruction(house.publicKey, ata, p.publicKey, ox.usdcMint), createMintToInstruction(ox.usdcMint, ata, house.publicKey, 50_000_000n));
+      fund.push(
+        createAssociatedTokenAccountIdempotentInstruction(house.publicKey, ata, p.publicKey, ox.usdcMint),
+        NET_NAME === "mainnet"
+          ? createTransferInstruction(getAssociatedTokenAddressSync(ox.usdcMint, house.publicKey), ata, house.publicKey, 2n * SEAT_PRICE + SEAT_PRICE / 10n)
+          : createMintToInstruction(ox.usdcMint, ata, house.publicKey, 50_000_000n),
+      );
     }
   }
   for (let i = 0; i < fund.length; i += 8) await sendBase(base, fund.slice(i, i + 8), [house], "fund players");
@@ -83,7 +89,7 @@ async function main() {
   for (const p of players) {
     // The rollup shows a read-only clone of the base account until a private
     // balance exists, so a balance read can't tell; the welcome is idempotent.
-    await sendAndConfirm(eh, [ensureMagicAtaDestinationIx(house.publicKey, p.publicKey, ox.usdcMint), createTransferInstruction(ox.usdcAta(house.publicKey), ox.usdcAta(p.publicKey), house.publicKey, 1_000_000n)], [house], { label: "welcome" });
+    await sendAndConfirm(eh, [ensureMagicAtaDestinationIx(house.publicKey, p.publicKey, ox.usdcMint), createTransferInstruction(ox.usdcAta(house.publicKey), ox.usdcAta(p.publicKey), house.publicKey, WELCOME)], [house], { label: "welcome" });
     log("opened private balance", p.publicKey.toBase58().slice(0, 6));
   }
 
@@ -137,7 +143,7 @@ async function main() {
   log("VRF seed arrived", Date.now() - tRip, "ms after the last seat");
 
   // Outsiders can't read the seal.
-  const pub = publicTeeConnection();
+  const pub = publicTeeConnection(NET.teeRpc);
   const sealSeen = await pub.getAccountInfo(ox.sealAddress(table)).catch(() => null);
   results.sealHiddenFromOutsiders = !sealSeen || sealSeen.data.every((b) => b === 0);
   log("seal hidden from outsiders:", results.sealHiddenFromOutsiders);
@@ -262,7 +268,7 @@ async function main() {
   results.ok = sameCards && sameOrder && saltOk && comOk && refusals.every((r) => r.ok);
   results.finishedAt = new Date().toISOString();
   fs.mkdirSync(path.join(ROOT, "results"), { recursive: true });
-  fs.writeFileSync(path.join(ROOT, "results/e2e-latest.json"), JSON.stringify(results, null, 2) + "\n");
+  fs.writeFileSync(path.join(ROOT, NET_NAME === "mainnet" ? "results/e2e-mainnet.json" : "results/e2e-latest.json"), JSON.stringify(results, null, 2) + "\n");
   log(results.ok ? "E2E GREEN" : "E2E RED", `${refusals.filter((r) => r.ok).length}/${refusals.length} refusals`);
   if (!results.ok) process.exit(1);
 }

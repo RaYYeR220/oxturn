@@ -3,10 +3,13 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { NETWORK, Oxturn, keypairSigner, sendAndConfirm, teeConnection, type Deployment } from "@oxturn/sdk";
+import { NETWORKS, Oxturn, keypairSigner, sendAndConfirm, teeConnection, type Deployment, type NetworkName } from "@oxturn/sdk";
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-export const DEPLOYMENT_FILE = path.join(ROOT, "packages/sdk/src/deployment.devnet.json");
+/** `NETWORK=mainnet` switches every script to mainnet (deployment file, rollup, base RPC). */
+export const NET_NAME = (process.env.NETWORK ?? "devnet") as NetworkName;
+export const NET = NETWORKS[NET_NAME];
+export const DEPLOYMENT_FILE = path.join(ROOT, `packages/sdk/src/deployment.${NET_NAME}.json`);
 
 export function loadKeypair(file: string): Keypair {
   const p = file.startsWith("~") ? path.join(os.homedir(), file.slice(1)) : path.isAbsolute(file) ? file : path.join(ROOT, file);
@@ -22,8 +25,14 @@ export function loadOrCreateKeypair(file: string): Keypair {
   return k;
 }
 
+function baseRpc(): string {
+  if (process.env.BASE_RPC) return process.env.BASE_RPC;
+  if (NET_NAME === "mainnet" && process.env.HELIUS_API_KEY) return `https://mainnet.helius-rpc.com/?api-key=${process.env.HELIUS_API_KEY}`;
+  return NET.baseRpc;
+}
+
 export function baseConnection(): Connection {
-  return new Connection(process.env.BASE_RPC ?? NETWORK.baseRpc, { commitment: "confirmed", wsEndpoint: process.env.BASE_WS ?? NETWORK.baseWs });
+  return new Connection(baseRpc(), { commitment: "confirmed", ...(process.env.BASE_WS ? { wsEndpoint: process.env.BASE_WS } : NET_NAME === "devnet" ? { wsEndpoint: NET.baseWs } : {}) });
 }
 
 export function loadDeployment(): Deployment {
@@ -31,7 +40,7 @@ export function loadDeployment(): Deployment {
 }
 
 export async function er(k: Keypair): Promise<Connection> {
-  return (await teeConnection(k.publicKey, keypairSigner(k))).conn;
+  return (await teeConnection(k.publicKey, keypairSigner(k), NET.teeRpc, NET.teeWs)).conn;
 }
 
 export function client(base = baseConnection()): Oxturn {
