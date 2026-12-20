@@ -12,7 +12,12 @@ use ephemeral_rollups_sdk::access_control::{
     structs::{EphemeralMembersArgs, EphemeralPermission, PERMISSION_SEED},
 };
 use ephemeral_rollups_sdk::anchor::{commit, delegate, ephemeral, vrf, vrf_callback};
+const INSTRUCTIONS_ID: Pubkey = pubkey!("Sysvar1nstructions1111111111111111111111111");
 use ephemeral_rollups_sdk::consts::{EPHEMERAL_VAULT_ID, MAGIC_PROGRAM_ID, PERMISSION_PROGRAM_ID};
+use ephemeral_rollups_sdk::crank::hydra::{ephemeral as hydra_cpi, find_ephemeral_crank_pda, require_hydra_crank, CreateArgs};
+use ephemeral_rollups_sdk::ephemeral_accounts::rent as ephemeral_rent;
+use hydra_api::instruction::{SchedMeta, ScheduledIx};
+use hydra_api::state::{crank_account_size, region_len_for};
 use ephemeral_rollups_sdk::cpi::DelegateConfig;
 use ephemeral_rollups_sdk::ephem::MagicIntentBundleBuilder;
 use ephemeral_rollups_sdk::vrf::{
@@ -115,13 +120,23 @@ pub mod oxturn {
         table.order = [NONE; SEATS];
         table.cards = [Card::default(); CARDS];
         table.created_at = Clock::get()?.unix_timestamp;
+        table.crank = Pubkey::default();
         table.bump = ctx.bumps.table;
         table.seal_bump = ctx.bumps.seal;
         let seal = &mut ctx.accounts.seal;
         seal.table = table.key();
         seal.bump = ctx.bumps.seal;
         house.tables_created = house.tables_created.checked_add(1).ok_or(OxturnError::Overflow)?;
-        fund_permission_rent(&ctx.accounts.authority, &ctx.accounts.table.to_account_info(), &ctx.accounts.system_program)
+        fund_permission_rent(&ctx.accounts.authority, &ctx.accounts.table.to_account_info(), &ctx.accounts.system_program)?;
+        // The table also sponsors its referee crank inside the rollup.
+        let (metas, data) = scheduled_referee(&ctx.accounts.table.key(), &ctx.accounts.seal.key());
+        transfer_lamports(
+            CpiContext::new(
+                ctx.accounts.system_program.key(),
+                LamportsTransfer { from: ctx.accounts.authority.to_account_info(), to: ctx.accounts.table.to_account_info() },
+            ),
+            crank_rent(&metas, &data),
+        )
     }
 
     /// Hands the table and its seal to the private rollup.
@@ -392,6 +407,59 @@ pub mod oxturn {
         Ok(())
     }
 
+    /// Arms the table's referee: a MagicBlock Hydra crank that wakes every
+    /// `REFEREE_INTERVAL_SLOTS` blocks inside the rollup and makes the pick for
+    /// any seat whose clock has run out. Permissionless, once per table.
+    pub fn arm_referee(ctx: Context<ArmReferee>) -> Result<()> {
+        let t = &ctx.accounts.table;
+        require!(t.status == status::DRAFTING, OxturnError::WrongStatus);
+        require!(t.crank == Pubkey::default(), OxturnError::WrongStatus);
+        let table_key = t.key();
+        let seed = [0u8; 32];
+        let (expected, _) = find_ephemeral_crank_pda(&table_key.to_bytes(), &seed);
+        require_keys_eq!(ctx.accounts.crank.key(), Pubkey::new_from_array(expected.to_bytes()), OxturnError::BadAccounts);
+        let (metas, data) = scheduled_referee(&table_key, &ctx.accounts.seal.key());
+        let id_bytes = t.id.to_le_bytes();
+        let bump = [t.bump];
+        let house = t.house;
+        let seeds: &[&[u8]] = &[TABLE_SEED, house.as_ref(), &id_bytes, &bump];
+        hydra_cpi::create(
+            &ctx.accounts.table.to_account_info(),
+            &ctx.accounts.crank.to_account_info(),
+            &ctx.accounts.vault.to_account_info(),
+            &ctx.accounts.magic_program.to_account_info(),
+            &CreateArgs {
+                seed,
+                authority: table_key.to_bytes(),
+                start_slot: Clock::get()?.slot + REFEREE_INTERVAL_SLOTS,
+                interval_slots: REFEREE_INTERVAL_SLOTS,
+                remaining: REFEREE_TICKS,
+                priority_tip: 0,
+                cu_limit: 0,
+                scheduled: &[ScheduledIx { program_id: crate::ID.to_bytes(), metas: &metas, data: &data }],
+            },
+            &[seeds],
+        )?;
+        ctx.accounts.table.crank = ctx.accounts.crank.key();
+        Ok(())
+    }
+
+    /// Run by the table's Hydra crank only. When the seat on the clock has run
+    /// out of time, it picks for them; otherwise it does nothing.
+    pub fn referee(ctx: Context<Referee>) -> Result<()> {
+        require_hydra_crank(&ctx.accounts.instructions_sysvar.to_account_info(), &ctx.accounts.table.crank, 0)?;
+        let slot = Clock::get()?.slot;
+        {
+            let t = &ctx.accounts.table;
+            if t.status != status::DRAFTING || slot <= t.deadline {
+                return Ok(());
+            }
+        }
+        let choice = auto_choice_of(&ctx.accounts.table)?;
+        let table_key = ctx.accounts.table.key();
+        take_card(&mut ctx.accounts.table, &ctx.accounts.seal, table_key, choice, slot, true)
+    }
+
     /// The seat on the clock takes a card. A slab opens the moment it is picked.
     pub fn pick(ctx: Context<Pick>, card: u8) -> Result<()> {
         let slot = Clock::get()?.slot;
@@ -406,19 +474,17 @@ pub mod oxturn {
         take_card(&mut ctx.accounts.table, &ctx.accounts.seal, table_key, card as usize, slot, false)
     }
 
-    /// When the clock runs out, anyone can make the pick for the seat: the best
-    /// face-up card, or a slab if none is left.
+    /// Liveness fallback: when the clock has run out (and, if the referee crank
+    /// is armed, a further grace period has passed), anyone can make the pick
+    /// for the seat: the best face-up card, or a slab if none is left.
     pub fn auto_pick(ctx: Context<AutoPick>) -> Result<()> {
         let slot = Clock::get()?.slot;
         let choice = {
             let t = &ctx.accounts.table;
             require!(t.status == status::DRAFTING, OxturnError::WrongStatus);
-            require!(slot > t.deadline, OxturnError::ClockRunning);
-            let view: [(bool, bool, u64); CARDS] = core::array::from_fn(|i| {
-                let c = t.cards[i];
-                (c.picked_by != NONE, c.sealed && !c.revealed, c.value)
-            });
-            pack::auto_choice(&view).ok_or(OxturnError::BadCard)?
+            let grace = if t.crank == Pubkey::default() { 0 } else { FALLBACK_GRACE_SLOTS };
+            require!(slot > t.deadline + grace, OxturnError::ClockRunning);
+            auto_choice_of(t)?
         };
         let table_key = ctx.accounts.table.key();
         take_card(&mut ctx.accounts.table, &ctx.accounts.seal, table_key, choice, slot, true)
@@ -492,6 +558,36 @@ pub mod oxturn {
         Ok(())
     }
 
+    /// The House takes unreserved stock back out of the pool. Reserved stock
+    /// (cards dealt but not yet delivered) can never leave.
+    pub fn withdraw_stock(ctx: Context<WithdrawStock>, slot: u8, amount: u64) -> Result<()> {
+        let i = slot as usize;
+        require!(i < SLOTS, OxturnError::BadCard);
+        let mint = ctx.accounts.house.catalogue[i].mint;
+        let pool_key = ctx.accounts.pool.key();
+        require_keys_eq!(ctx.accounts.pool_ata.owner, pool_key, OxturnError::BadAccounts);
+        require_keys_eq!(ctx.accounts.pool_ata.mint, mint, OxturnError::BadAccounts);
+        require_keys_eq!(ctx.accounts.authority_ata.owner, ctx.accounts.authority.key(), OxturnError::BadAccounts);
+        require_keys_eq!(ctx.accounts.authority_ata.mint, mint, OxturnError::BadAccounts);
+        let free = ctx.accounts.pool_ata.amount.saturating_sub(ctx.accounts.pool.reserved[i]);
+        require!(amount <= free, OxturnError::PoolTooSmall);
+        let house_key = ctx.accounts.house.key();
+        let bump = [ctx.accounts.pool.bump];
+        let seeds: &[&[u8]] = &[POOL_SEED, house_key.as_ref(), &bump];
+        token::transfer(
+            CpiContext::new_with_signer(
+                ctx.accounts.token_program.key(),
+                SplTransfer {
+                    from: ctx.accounts.pool_ata.to_account_info(),
+                    to: ctx.accounts.authority_ata.to_account_info(),
+                    authority: ctx.accounts.pool.to_account_info(),
+                },
+                &[seeds],
+            ),
+            amount,
+        )
+    }
+
     /// Refunds every seat of a table that never filled: the House can do it any
     /// time, anyone else after the table has waited `CANCEL_AFTER_SECS`.
     /// remaining_accounts: each seated player's USDC account, in seat order.
@@ -528,6 +624,26 @@ pub mod oxturn {
 }
 
 // ───────────────────────────── helpers ─────────────────────────────
+
+/// The referee's one scheduled instruction: `referee(table, seal, instructions)`.
+fn scheduled_referee(table: &Pubkey, seal: &Pubkey) -> ([SchedMeta; 3], Vec<u8>) {
+    (
+        [SchedMeta::writable(table.to_bytes()), SchedMeta::readonly(seal.to_bytes()), SchedMeta::readonly(INSTRUCTIONS_ID.to_bytes())],
+        anchor_lang::InstructionData::data(&crate::instruction::Referee {}),
+    )
+}
+
+fn crank_rent(metas: &[SchedMeta], data: &[u8]) -> u64 {
+    ephemeral_rent(crank_account_size(region_len_for(metas.len(), data.len())) as u32)
+}
+
+fn auto_choice_of(t: &Table) -> Result<usize> {
+    let view: [(bool, bool, u64); CARDS] = core::array::from_fn(|i| {
+        let c = t.cards[i];
+        (c.picked_by != NONE, c.sealed && !c.revealed, c.value)
+    });
+    Ok(pack::auto_choice(&view).ok_or(OxturnError::BadCard)?)
+}
 
 /// Records a pick, opening the slab if it was one, and moves the clock on.
 fn take_card(table: &mut Account<Table>, seal: &Account<Seal>, table_key: Pubkey, i: usize, slot: u64, auto: bool) -> Result<()> {
@@ -898,6 +1014,38 @@ pub struct PostSeal<'info> {
 }
 
 #[derive(Accounts)]
+pub struct ArmReferee<'info> {
+    pub payer: Signer<'info>,
+    #[account(mut)]
+    pub table: Box<Account<'info, Table>>,
+    #[account(seeds = [SEAL_SEED, table.key().as_ref()], bump = table.seal_bump)]
+    pub seal: Box<Account<'info, Seal>>,
+    /// CHECK: the Hydra crank PDA [b"crank", table, seed]; checked in the handler.
+    #[account(mut)]
+    pub crank: UncheckedAccount<'info>,
+    /// CHECK: ephemeral rent vault.
+    #[account(mut, address = EPHEMERAL_VAULT_ID)]
+    pub vault: UncheckedAccount<'info>,
+    /// CHECK: fixed program id.
+    #[account(address = MAGIC_PROGRAM_ID)]
+    pub magic_program: UncheckedAccount<'info>,
+    /// CHECK: the Hydra ephemeral program, invoked by CPI.
+    #[account(address = Pubkey::new_from_array(hydra_api::ephemeral::ID.to_bytes()))]
+    pub hydra_program: UncheckedAccount<'info>,
+}
+
+#[derive(Accounts)]
+pub struct Referee<'info> {
+    #[account(mut)]
+    pub table: Box<Account<'info, Table>>,
+    #[account(seeds = [SEAL_SEED, table.key().as_ref()], bump = table.seal_bump)]
+    pub seal: Box<Account<'info, Seal>>,
+    /// CHECK: the instructions sysvar, read to check the crank called us.
+    #[account(address = INSTRUCTIONS_ID)]
+    pub instructions_sysvar: UncheckedAccount<'info>,
+}
+
+#[derive(Accounts)]
 pub struct Pick<'info> {
     pub player: Signer<'info>,
     #[account(mut)]
@@ -939,6 +1087,20 @@ pub struct CloseNight<'info> {
     pub table: Box<Account<'info, Table>>,
     #[account(seeds = [SEAL_SEED, table.key().as_ref()], bump = table.seal_bump)]
     pub seal: Box<Account<'info, Seal>>,
+}
+
+#[derive(Accounts)]
+pub struct WithdrawStock<'info> {
+    pub authority: Signer<'info>,
+    #[account(has_one = authority @ OxturnError::NotHouseAuthority)]
+    pub house: Box<Account<'info, House>>,
+    #[account(seeds = [POOL_SEED, house.key().as_ref()], bump = house.pool_bump)]
+    pub pool: Box<Account<'info, Pool>>,
+    #[account(mut)]
+    pub pool_ata: Box<Account<'info, TokenAccount>>,
+    #[account(mut)]
+    pub authority_ata: Box<Account<'info, TokenAccount>>,
+    pub token_program: Program<'info, Token>,
 }
 
 #[derive(Accounts)]

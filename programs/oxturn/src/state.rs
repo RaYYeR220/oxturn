@@ -119,6 +119,8 @@ pub struct Table {
     pub salt: [u8; 32],
     pub delivered: u8,
     pub auto_picks: u8,
+    /// The Hydra crank that referees the pick clock (default until armed).
+    pub crank: Pubkey,
     pub created_at: i64,
     pub closed_slot: u64,
     pub bump: u8,

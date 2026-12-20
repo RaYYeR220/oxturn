@@ -22,7 +22,8 @@ custom-panic = []
 [dependencies]
 anchor-lang = { version = "=1.0.2", features = ["init-if-needed"] }
 anchor-spl = { version = "=1.0.2" }
-ephemeral-rollups-sdk = { version = "=0.18.2", features = ["anchor", "access-control", "vrf"] }
+ephemeral-rollups-sdk = { version = "=0.18.2", features = ["anchor", "access-control", "vrf", "crank"] }
+hydra-api = "0.2"
 solana-sha256-hasher = { version = "3.1.0", features = ["sha2"] }
 
 [lints.rust]

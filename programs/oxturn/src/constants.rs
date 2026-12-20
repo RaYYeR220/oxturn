@@ -41,6 +41,14 @@ pub const MAX_RTP_BPS: u16 = 10_000;
 pub const MIN_PICK_SLOTS: u64 = 300;
 pub const MAX_PICK_SLOTS: u64 = 6_000;
 
+/// The referee crank checks the pick clock this often, in rollup blocks.
+pub const REFEREE_INTERVAL_SLOTS: u64 = 50;
+/// How many times the referee runs: covers 24 full-length picks with margin.
+pub const REFEREE_TICKS: u64 = 600;
+/// If the referee is armed, anyone else may make a timed-out pick only after
+/// this much extra time (liveness fallback when no cranker shows up).
+pub const FALLBACK_GRACE_SLOTS: u64 = 1_000;
+
 /// Oldest oracle publish time accepted, in seconds.
 pub const ORACLE_MAX_AGE_SECS: i64 = 60;
 /// Values are kept in micro-dollars.
