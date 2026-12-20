@@ -115,24 +115,35 @@ export function Nav() {
   );
 }
 
+const REPO = "https://github.com/RaYYeR220/oxturn";
+
 export function Footer() {
   return (
     <footer className="footer">
       <div className="footer-inner">
-        <span className="wordmark small">
-          <Mark size={16} /> Oxturn
+        <span className="footer-brand">
+          <span className="wordmark">
+            <Mark size={18} /> Oxturn
+          </span>
+          <span className="small muted">Draft night on Solana, sealed by MagicBlock VRF in a private rollup.</span>
         </span>
-        <span className="small muted">Draft night on Solana, sealed by MagicBlock VRF in a private rollup.</span>
         <span className="footer-links small">
-          <a href="https://github.com/" target="_blank" rel="noreferrer">
+          <a href={REPO} target="_blank" rel="noreferrer">
             GitHub
           </a>
-          <a href={explorerAddress(deployment.programId)} target="_blank" rel="noreferrer">
+          <a href={`${REPO}/blob/main/JUDGES.md`} target="_blank" rel="noreferrer">
+            For judges
+          </a>
+          <a href={explorerAddress(deployment.programId)} target="_blank" rel="noreferrer" title={deployment.programId}>
             Program <Num>{short(deployment.programId)}</Num>
           </a>
-          <a href={explorerAddress(deployment.feeVault)} target="_blank" rel="noreferrer">
+          <a href={explorerAddress(deployment.feeVault)} target="_blank" rel="noreferrer" title={deployment.feeVault}>
             Fee vault <Num>{short(deployment.feeVault)}</Num>
           </a>
+          <span className="net-badge" title="Solana devnet, MagicBlock private ephemeral rollup (Intel TDX)">
+            <span className="net-dot" aria-hidden="true" />
+            devnet
+          </span>
         </span>
       </div>
     </footer>

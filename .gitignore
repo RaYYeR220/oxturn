@@ -48,3 +48,4 @@ scripts/_probe.ts
 design/
 results/raw/
 *.tsbuildinfo
+apps/web/AGENTS.md

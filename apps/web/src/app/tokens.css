@@ -1,67 +1,73 @@
 /*
  * Oxturn design tokens. Every screen reads these and nothing else, so a new
  * art direction is a change to this file only.
+ *
+ * Oxblood grounds, bone ink, one mint accent (primary actions and the Chase).
+ * Body text is AA on every surface: muted ≥ 5.9:1, faint ≥ 4.5:1 on the lightest one.
  */
 :root {
-  /* ground and surfaces */
-  --ground: #f4f3f0;
-  --surface: #eceae5;
-  --panel: #f9f8f6;
-  --card: #fdfcfa;
-  --card-dim: #efede8;
+  /* ground and surfaces (dark → light: deep, ground, panel) */
+  --ground: #4a1620;
+  --deep: #3a1018;
+  --surface: #55202a;
+  --panel: #3a1018;
+  --card: #55202a;
+  --card-dim: rgba(58, 16, 24, 0.55);
 
   /* ink */
-  --ink: #141310;
-  --ink-2: #3a3833;
-  --muted: #6e6b64;
-  --faint: #9c988f;
-  --hairline: rgba(20, 19, 16, 0.1);
-  --hairline-strong: rgba(20, 19, 16, 0.18);
+  --ink: #f6ece4;
+  --bone: #f1e4d8;
+  --ink-2: #e7d6cc;
+  --muted: #c9a9a3;
+  --faint: #bc9a94;
+  --hairline: rgba(241, 228, 216, 0.14);
+  --hairline-strong: rgba(241, 228, 216, 0.3);
 
-  /* the one accent */
-  --accent: #d24f2a;
-  --accent-deep: #a93b1c;
-  --accent-soft: rgba(210, 79, 42, 0.1);
-  --accent-ink: #ffffff;
+  /* the one accent: mint, for primary actions and the Chase */
+  --accent: #9ff2c8;
+  --accent-deep: #b6f6d6;
+  --accent-soft: rgba(159, 242, 200, 0.1);
+  --accent-ink: #0f2a1f;
 
-  /* sealed slabs: a fine 45° hatch */
-  --slab-ground: #f1efea;
-  --slab-line: rgba(20, 19, 16, 0.14);
+  /* sealed slabs: a fine 45° bone hatch on the deep ground */
+  --slab-ground: #3a1018;
+  --slab-line: rgba(241, 228, 216, 0.17);
   --slab-hatch: repeating-linear-gradient(45deg, var(--slab-line) 0 1px, transparent 1px 6px);
 
-  /* tiers: Common is unmarked, Rare a quiet ink dot, the Chase the accent */
+  /* tiers: Common is unmarked, Rare a quiet bone dot, the Chase the accent */
   --tier-common: var(--muted);
-  --tier-rare: var(--ink);
+  --tier-rare: var(--bone);
   --tier-chase: var(--accent);
 
-  /* outcomes, always paired with a sign or a word */
-  --success: #2d7a4f;
-  --success-soft: rgba(45, 122, 79, 0.1);
-  --fail: #b3261e;
-  --fail-soft: rgba(179, 38, 30, 0.08);
+  /* outcomes, always paired with a sign, a glyph or a word */
+  --success: #b4e0b8;
+  --success-soft: rgba(180, 224, 184, 0.12);
+  --fail: #ffab9e;
+  --fail-soft: rgba(255, 171, 158, 0.12);
 
-  /* token identity (a 6px dot next to the ticker) */
-  --tok-sol: #7c5cf2;
-  --tok-btc: #e48a1f;
-  --tok-eth: #7880aa;
-  --tok-bonk: #d9a514;
-  --tok-wif: #b5855a;
-  --tok-jup: #25a07c;
-  --tok-jto: #3f7de6;
-  --tok-pyth: #a65bcd;
-  --tok-ray: #24a9c0;
-  --tok-popcat: #df5f48;
-  --tok-usdc: #3b73c9;
+  /* token identity: the brand hues, desaturated and lifted to read on oxblood (all ≥ 5:1) */
+  --tok-sol: #b2a6ec;
+  --tok-btc: #ebb171;
+  --tok-eth: #b0bedc;
+  --tok-bonk: #e4d590;
+  --tok-wif: #c09c84;
+  --tok-jup: #68ae9e;
+  --tok-jto: #7ba8dc;
+  --tok-pyth: #cb95ce;
+  --tok-ray: #90d0e2;
+  --tok-popcat: #e69686;
+  --tok-usdc: #80b1da;
 
-  /* radius scale */
-  --r-xs: 4px;
-  --r-sm: 8px;
-  --r-md: 12px;
-  --r-lg: 16px;
-  --r-xl: 22px;
-  --r-pill: 999px;
+  /* radius: one sharp identity */
+  --r-xs: 2px;
+  --r-sm: 2px;
+  --r-md: 2px;
+  --r-lg: 3px;
+  --r-xl: 3px;
+  --r-pill: 2px;
 
-  /* type */
+  /* type: Fraunces for display, Inter for text, JetBrains Mono for real numbers */
+  --font-display: var(--font-serif), ui-serif, Georgia, serif;
   --font-body: var(--font-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-num: var(--font-mono), ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   --fs-xs: 12px;
@@ -70,19 +76,21 @@
   --fs-lg: 18px;
   --fs-xl: 24px;
   --fs-2xl: 34px;
-  --fs-3xl: 48px;
+  --fs-3xl: 52px;
 
   /* layout and motion */
   --page-max: 1280px;
   --gutter: 32px;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-flip: cubic-bezier(0.65, 0, 0.35, 1);
+
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.09'/%3E%3C/svg%3E");
 }
 
 @media (max-width: 720px) {
   :root {
-    --gutter: 16px;
+    --gutter: 20px;
     --fs-2xl: 28px;
-    --fs-3xl: 34px;
+    --fs-3xl: 38px;
   }
 }
