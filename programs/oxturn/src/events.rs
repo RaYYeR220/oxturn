@@ -10,6 +10,7 @@ pub const SEAT_TAKEN: [u8; 8] = [175, 78, 124, 103, 251, 182, 225, 198];
 pub const DEALT: [u8; 8] = [92, 131, 196, 133, 190, 108, 28, 47];
 pub const PICKED: [u8; 8] = [171, 128, 93, 55, 122, 245, 64, 29];
 pub const CLOSED: [u8; 8] = [50, 31, 87, 155, 135, 220, 195, 239];
+pub const SLAB_OPENED: [u8; 8] = [203, 10, 87, 20, 242, 161, 127, 163];
 
 /// Fixed-size event encoder.
 struct Event<const N: usize> {
@@ -80,6 +81,10 @@ pub fn picked(p: &Picked) {
         .u8(p.was_sealed as u8)
         .u8(p.auto as u8)
         .emit();
+}
+
+pub fn slab_opened(table: &Address, id: u64, card: u8, slot: u8, tier: u8, amount: u64, value: u64) {
+    Event::<67>::new(&SLAB_OPENED).bytes(table.as_ref()).u64(id).u8(card).u8(slot).u8(tier).u64(amount).u64(value).emit();
 }
 
 pub fn closed(table: &Address, id: u64, seed: &[u8; 32], salt: &[u8; 32]) {

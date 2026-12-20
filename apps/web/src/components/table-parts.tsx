@@ -94,7 +94,7 @@ export function CardTile({ c, index, slabNo, price, picker, referee, pickable, p
         {!isHidden ? <TierMark tier={c.tier} /> : null}
       </span>
       {isHidden ? (
-        <span className="card-sealed-note">sealed in the private rollup</span>
+        <span className="card-sealed-note">{picked ? "opens in the next block" : "sealed in the private rollup"}</span>
       ) : (
         <span className="card-mid">
           <Num className="card-amt">{spec ? tokenAmount(c.amount, spec.decimals) : ""}</Num>

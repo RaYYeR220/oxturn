@@ -30,7 +30,7 @@ fn find<'a>(list: &'a Value, name: &str) -> &'a Value {
     list.as_array().unwrap().iter().find(|x| x["name"] == name).unwrap_or_else(|| panic!("{name} not in the IDL"))
 }
 
-const INSTRUCTIONS: [(&str, [u8; 8]); 22] = [
+const INSTRUCTIONS: [(&str, [u8; 8]); 24] = [
     ("arm_referee", ix::ARM_REFEREE),
     ("auto_pick", ix::AUTO_PICK),
     ("cancel_table", ix::CANCEL_TABLE),
@@ -53,6 +53,8 @@ const INSTRUCTIONS: [(&str, [u8; 8]); 22] = [
     ("set_catalogue", ix::SET_CATALOGUE),
     ("take_seat", ix::TAKE_SEAT),
     ("withdraw_stock", ix::WITHDRAW_STOCK),
+    ("open_slab", ix::OPEN_SLAB),
+    ("refund_stuck", ix::REFUND_STUCK),
 ];
 
 #[test]
@@ -87,6 +89,7 @@ fn event_discriminators_match_the_idl() {
         ("Dealt", events::DEALT),
         ("Picked", events::PICKED),
         ("Closed", events::CLOSED),
+        ("SlabOpened", events::SLAB_OPENED),
     ] {
         assert_eq!(d, disc(find(&idl["events"], name)), "{name}");
         assert_eq!(d, sha8("event", name), "{name}");
@@ -122,6 +125,8 @@ fn error_codes_match_the_idl() {
         (NotPicked, "NotPicked"),
         (NotDelivered, "NotDelivered"),
         (TooEarly, "TooEarly"),
+        (SlabNotOpen, "SlabNotOpen"),
+        (RevealTooSoon, "RevealTooSoon"),
     ];
     let idl = idl();
     let errors = idl["errors"].as_array().unwrap();
@@ -338,6 +343,7 @@ fn events_have_their_borsh_sizes() {
     events::dealt(&k, 1, 2, 3, &[4; 32]);
     events::picked(&events::Picked { table: k, id: 1, pick_no: 2, seat: 3, card: 4, slot: 5, tier: 6, amount: 7, value: 8, was_sealed: true, auto: false });
     events::closed(&k, 1, &[2; 32], &[3; 32]);
+    events::slab_opened(&k, 1, 2, 3, 4, 5, 6);
 }
 
 fn blank_table() -> Box<Table> {
@@ -351,45 +357,85 @@ fn blank_table() -> Box<Table> {
 }
 
 #[test]
-fn a_pick_opens_a_slab_and_restarts_the_clock() {
+fn a_picked_slab_shows_nothing_until_it_is_opened() {
     let mut t = blank_table();
     let mut s: Box<Seal> = Box::new(unsafe { core::mem::zeroed() });
     t.cards[5] = Card { sealed: true, ..Card::EMPTY };
     s.cards[5] = SealCard { slot: 2, tier: tier::CHASE, amount: 9, value: 1_000 };
     t.cards[6] = Card { slot: 1, tier: tier::RARE, revealed: true, amount: 4, value: 50, ..Card::EMPTY };
+    let before: Vec<u8> = table_bytes(&t);
 
-    crate::instructions::take_card(&mut t, &s, &Address::default(), 5, 100, false).unwrap();
+    crate::instructions::take_card(&mut t, &Address::default(), 5, 100, false).unwrap();
+    // Everything a transaction can read after the pick: the slab is still blank.
     let c = t.cards[5];
-    assert!(c.revealed && c.sealed);
-    assert_eq!((c.slot, c.tier, c.amount, c.value, c.picked_by, c.pick_no), (2, tier::CHASE, 9, 1_000, 3, 0));
+    assert!(c.sealed && !c.revealed);
+    assert_eq!((c.slot, c.tier, c.amount, c.value, c.picked_by, c.pick_no), (NONE, NONE, 0, 0, 3, 0));
     assert_eq!({ t.picks_made }, 1);
     assert_eq!(({ t.clock_start }, { t.deadline }), (100, 1_100));
+    // Whatever the seal holds, the table after the pick is the same bytes.
+    let mut other = blank_table();
+    other.cards[5] = Card { sealed: true, ..Card::EMPTY };
+    other.cards[6] = t.cards[6];
+    crate::instructions::take_card(&mut other, &Address::default(), 5, 100, false).unwrap();
+    assert_eq!(table_bytes(&other), table_bytes(&t));
+    assert_ne!(table_bytes(&t), before);
 
-    let taken = crate::instructions::take_card(&mut t, &s, &Address::default(), 5, 101, false);
+    crate::instructions::open_card(&mut t, &s, &Address::default(), 5);
+    let c = t.cards[5];
+    assert!(c.sealed && c.revealed);
+    assert_eq!((c.slot, c.tier, c.amount, c.value, c.picked_by), (2, tier::CHASE, 9, 1_000, 3));
+
+    let taken = crate::instructions::take_card(&mut t, &Address::default(), 5, 101, false);
     assert_eq!(taken.err(), Some(OxturnError::CardTaken.into()));
-    let bad = crate::instructions::take_card(&mut t, &s, &Address::default(), CARDS, 101, false);
+    let bad = crate::instructions::take_card(&mut t, &Address::default(), CARDS, 101, false);
     assert_eq!(bad.err(), Some(OxturnError::BadCard.into()));
 
     // The timed-out seat gets the best face-up card.
     assert_eq!(crate::instructions::auto_choice_of(&t).unwrap(), 6);
-    crate::instructions::take_card(&mut t, &s, &Address::default(), 6, 102, true).unwrap();
+    crate::instructions::take_card(&mut t, &Address::default(), 6, 102, true).unwrap();
     assert_eq!(({ t.auto_picks }, t.cards[6].picked_by), (1, 0));
+}
+
+fn table_bytes(t: &Table) -> Vec<u8> {
+    // SAFETY: `Table` is plain packed data.
+    unsafe { core::slice::from_raw_parts(t as *const Table as *const u8, core::mem::size_of::<Table>()) }.to_vec()
+}
+
+#[test]
+fn the_catalogue_lists_each_token_once() {
+    let entry = |m: u8| CatalogueEntry { mint: Address::new_from_array([m; 32]), feed: Address::new_from_array([m + 100; 32]), decimals: 6, expo: 8, kind: 0, active: true, symbol: [0; 8] };
+    let mut cat: [CatalogueEntry; SLOTS] = core::array::from_fn(|i| entry(i as u8 + 1));
+    assert!(crate::instructions::check_catalogue(&cat).is_ok());
+    cat[7].mint = cat[2].mint;
+    assert_eq!(crate::instructions::check_catalogue(&cat).err(), Some(OxturnError::BadCatalogue.into()));
+    // Empty slots don't count as duplicates.
+    let mut sparse: [CatalogueEntry; SLOTS] = core::array::from_fn(|i| entry(i as u8 + 1));
+    sparse[3] = CatalogueEntry::default();
+    sparse[4] = CatalogueEntry::default();
+    assert!(crate::instructions::check_catalogue(&sparse).is_ok());
+}
+
+#[test]
+fn the_referee_runs_for_a_whole_draft_and_then_some() {
+    assert_eq!(crate::instructions::referee_ticks(1_000), 24 * 1_000 / 50 + 40);
+    assert_eq!(crate::instructions::referee_ticks(MIN_PICK_SLOTS), 184);
+    assert_eq!(crate::instructions::referee_ticks(MAX_PICK_SLOTS), 2_920);
 }
 
 #[test]
 fn the_last_pick_ends_the_draft() {
     let mut t = blank_table();
-    let s: Box<Seal> = Box::new(unsafe { core::mem::zeroed() });
     for (i, c) in t.cards.iter_mut().enumerate() {
         *c = Card { slot: 0, tier: tier::COMMON, revealed: true, amount: 1, value: i as u64, ..Card::EMPTY };
     }
     for k in 0..CARDS {
         let choice = crate::instructions::auto_choice_of(&t).unwrap();
-        crate::instructions::take_card(&mut t, &s, &Address::default(), choice, 10 + k as u64, true).unwrap();
+        crate::instructions::take_card(&mut t, &Address::default(), choice, 10 + k as u64, true).unwrap();
     }
     assert_eq!(({ t.status }, { t.picks_made }, { t.auto_picks }), (status::DRAFTED, CARDS as u8, CARDS as u8));
-    // The clock stops at the last pick.
+    // The clock stops at the last pick, which is the last slot no slab opens in.
     assert_eq!({ t.deadline }, 10 + 22 + 1_000);
+    assert_eq!({ t.clock_start }, 10 + 23);
     assert_eq!(crate::instructions::auto_choice_of(&t).err(), Some(OxturnError::BadCard.into()));
 }
 

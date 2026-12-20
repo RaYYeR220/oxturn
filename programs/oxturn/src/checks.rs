@@ -3,7 +3,7 @@
 
 use pinocchio::{AccountView, Address};
 
-use crate::constants::ids::{SYSTEM_PROGRAM, TOKEN_PROGRAM};
+use crate::constants::ids::{ASSOCIATED_TOKEN_PROGRAM, SYSTEM_PROGRAM, TOKEN_PROGRAM};
 use crate::error::{require, CheckError, OxturnError, Result};
 
 #[inline(always)]
@@ -102,6 +102,12 @@ pub fn parse_token_account(d: &[u8]) -> Result<TokenAccount> {
         owner: Address::new_from_array(*d[32..].first_chunk().unwrap()),
         amount: u64::from_le_bytes(*d[64..].first_chunk().unwrap()),
     })
+}
+
+/// The canonical (associated) token account of `owner` for `mint`.
+#[inline(never)]
+pub fn ata(owner: &Address, mint: &Address) -> Address {
+    Address::find_program_address(&[owner.as_ref(), TOKEN_PROGRAM.as_ref(), mint.as_ref()], &ASSOCIATED_TOKEN_PROGRAM).0
 }
 
 /// A token account owned by `owner` for `mint`, else `BadAccounts`.

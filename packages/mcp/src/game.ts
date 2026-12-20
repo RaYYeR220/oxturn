@@ -528,7 +528,21 @@ export async function pick(id: number, card?: number) {
     }
     throw new UserError(`pick failed: ${(e as Error).message}${e instanceof TxError && e.logs ? ` (${e.logs.slice(-2).join(" | ")})` : ""}`);
   }
-  const after = (await ox.fetchTable(er, t.address).catch(() => null)) ?? (await locate(id)).view;
+  let after = (await ox.fetchTable(er, t.address).catch(() => null)) ?? (await locate(id)).view;
+  // A slab opens in a later block than its pick (so nobody can peek and undo):
+  // ask for it, then wait until the table shows what was inside.
+  if (after.cards[choice].sealed && !after.cards[choice].revealed) {
+    const until = Date.now() + 5_000;
+    let asked = false;
+    while (Date.now() < until && !after.cards[choice].revealed) {
+      await new Promise((r) => setTimeout(r, 80));
+      if (!asked) {
+        asked = true;
+        await sendAndConfirm(er, [await ox.openSlabIx(key.publicKey, t.address, choice)], [key], { label: "open slab" }).catch(() => null);
+      }
+      after = (await ox.fetchTable(er, t.address).catch(() => null)) ?? after;
+    }
+  }
   const c = after.cards[choice];
   const got = c.pickedBy === mine && c.pickNo === k;
   return {

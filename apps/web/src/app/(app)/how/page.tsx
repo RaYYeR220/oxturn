@@ -75,7 +75,7 @@ export default function HowPage() {
           Every card you pick is delivered as tokens into your private balance inside the rollup, readable only with your key. Withdraw any of it to your own Solana account from your collection.
         </>
       ),
-      fact: `Measured: all 24 cards delivered and the night closed on Solana ${secs(T.deliverAndCloseMs + T.onSolanaMs)} after the last pick.`,
+      fact: `Measured: all 24 cards delivered and the night closed on Solana ${secs(T.deliverAndCloseMs + (T.onSolanaMs ?? 0))} after the last pick.`,
     },
     {
       n: "06",

@@ -1,85 +1,85 @@
 # Proof
 
-Every line links to the chain. The reference night is table 0 on devnet, played end to end by `scripts/e2e.ts` on 2026-12-20; re-run `npx tsx packages/cli/src/main.ts verify 0` to check it yourself.
+Every line links to the chain. The reference night is table 1 on devnet, played end to end by `scripts/e2e.ts` on 2026-12-20; re-run `npx tsx packages/cli/src/main.ts verify 1` to check it yourself.
 
 Links marked *rollup* point at MagicBlock's private rollup (`https://devnet-tee.magicblock.app`). It shows outsiders only what each account's permission allows, so some of them open redacted — that is the privacy working.
 
 ## Deployment
 
-- Program: [`9ypdPAJuErLwwxM4StV4bKrpkqVxqyHGNbERxxeZG2CR`](https://explorer.solana.com/address/9ypdPAJuErLwwxM4StV4bKrpkqVxqyHGNbERxxeZG2CR?cluster=devnet)
-- House (PDA): [`2MZDZRrR8s5WaDZnJsTAvmAuCZVa222wygLDRGeyn8Qt`](https://explorer.solana.com/address/2MZDZRrR8s5WaDZnJsTAvmAuCZVa222wygLDRGeyn8Qt?cluster=devnet) · authority / fee payer [`MxkbjWpF3RRrk1yaAUjwqCLQpGz8ewTJu65WnWsnJt6`](https://explorer.solana.com/address/MxkbjWpF3RRrk1yaAUjwqCLQpGz8ewTJu65WnWsnJt6?cluster=devnet)
+- Program: [`9XM2nKvwWNDwc6SDqLjcTiNhrjMtQSeLieoEGJ1mKqxB`](https://explorer.solana.com/address/9XM2nKvwWNDwc6SDqLjcTiNhrjMtQSeLieoEGJ1mKqxB?cluster=devnet)
+- House (PDA): [`8ZnooxHPCF6HCYN5YPvdHD4etcoCrZFJgQdDJNTDZMcF`](https://explorer.solana.com/address/8ZnooxHPCF6HCYN5YPvdHD4etcoCrZFJgQdDJNTDZMcF?cluster=devnet) · authority / fee payer [`MxkbjWpF3RRrk1yaAUjwqCLQpGz8ewTJu65WnWsnJt6`](https://explorer.solana.com/address/MxkbjWpF3RRrk1yaAUjwqCLQpGz8ewTJu65WnWsnJt6?cluster=devnet)
 - Fee vault (platform fee token account): [`FTZ8jm1edvD6z7fLszMiQUeCDN1KAfTVZAhqMzY87Zw5`](https://explorer.solana.com/address/FTZ8jm1edvD6z7fLszMiQUeCDN1KAfTVZAhqMzY87Zw5?cluster=devnet)
-- Stock pool (PDA, private in the rollup): [`DhJd5bFfj1AoMhVGJrwKUhVTGKZ1LRQgBEbPGmBUnjQ5`](https://explorer.solana.com/address/DhJd5bFfj1AoMhVGJrwKUhVTGKZ1LRQgBEbPGmBUnjQ5?cluster=devnet)
+- Stock pool (PDA, private in the rollup): [`7AZ4ASkSnmJxv1cBp7r8MCNUo1ZQAcrp41qb9qFChuXR`](https://explorer.solana.com/address/7AZ4ASkSnmJxv1cBp7r8MCNUo1ZQAcrp41qb9qFChuXR?cluster=devnet)
 - MagicBlock programs used: eSPL / private payments [`SPLxh1LVZzEkX99H6rqYizhytLWPZVV296zyYDPagv2`](https://explorer.solana.com/address/SPLxh1LVZzEkX99H6rqYizhytLWPZVV296zyYDPagv2?cluster=devnet), VRF [`Vrf1RNUjXmQGjmQrQLvJHs9SNkvDJEsRVFPkfSQUwGz`](https://explorer.solana.com/address/Vrf1RNUjXmQGjmQrQLvJHs9SNkvDJEsRVFPkfSQUwGz?cluster=devnet), Hydra (rollup) `eHyd5BU8QffvHi4GnXwxrK4WpS7pM2x9UGKHBWii7mf`, delegation [`DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh`](https://explorer.solana.com/address/DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh?cluster=devnet), pricing oracle [`PriCems5tHihc6UDXDjzjeawomAwBduWMGAi8ZUjppd`](https://explorer.solana.com/address/PriCems5tHihc6UDXDjzjeawomAwBduWMGAi8ZUjppd?cluster=devnet)
 
-## Table 0, start to finish
+## Table 1, start to finish
 
-Table account [`8BT5XsMpWkdkaqhdxyW6Y3ZuK5kMhiDkhjmcHPqhsdwp`](https://explorer.solana.com/address/8BT5XsMpWkdkaqhdxyW6Y3ZuK5kMhiDkhjmcHPqhsdwp?cluster=devnet). Its history on Solana (open → delegate → dealt table committed during the draft → closed and handed back):
+Table account [`8sTbkRTabagQsKxzT6GABHYe4GTFBHkiC1XbmuFHxHZP`](https://explorer.solana.com/address/8sTbkRTabagQsKxzT6GABHYe4GTFBHkiC1XbmuFHxHZP?cluster=devnet). Its history on Solana (open → delegate → dealt table committed during the draft → closed and handed back):
 
-- 2026-12-20T16:48:31Z · [2tAbgFNJ…](https://explorer.solana.com/tx/2tAbgFNJpRydE8HK6hBRdh2ekPMtYM2AParWTAeYTsoZmBy1b78JHgwEKVjGtSWk99pwaAfcv1xDojsNKqcrZLe9?cluster=devnet)
-- 2026-12-20T16:48:32Z · [4k93ErYf…](https://explorer.solana.com/tx/4k93ErYfSgK5A46VM9V8gE6vrgqNwiGe6esZ7QJLskyEXmWazePLKApfHCW9Qfv1Losrpph1bJAENcSegEJzUgiT?cluster=devnet)
-- 2026-12-20T16:49:07Z · [RtzRtTWv…](https://explorer.solana.com/tx/RtzRtTWvTiUYQfuGphEuMU37r8S1KiEnW8qvKyKCEuZmnWc47eTfGW9PWoJpT5TbP1ofLRnU8nMXwnFrfdoScbR?cluster=devnet)
-- 2026-12-20T16:50:11Z · [27gTMU25…](https://explorer.solana.com/tx/27gTMU25q8USKhkGUgqY7JWZC4qLu7foGcfYuqNz32YsUjrZdehhrx6QU8P52gWb1d5oJs6SEcH4js7iosWGmbbW?cluster=devnet)
+- 2026-12-20T20:28:03Z · [5aSQiYMT…](https://explorer.solana.com/tx/5aSQiYMTewi6KatfcU9sciTiEvLhmPyKYXtHHLKqQDCgkD6mkS5yXXcGk1GPwkGjDNGkvX24arLiuBwyoR8Uzqry?cluster=devnet)
+- 2026-12-20T20:28:04Z · [4f53eLvV…](https://explorer.solana.com/tx/4f53eLvVmqDJpufZSje3W3fxhKhWYxYrfjjpMfsj9zEamQMtRDucUg2D3sDpAWNP1DYBLmmGENcnqLbJNpLAzHUN?cluster=devnet)
+- 2026-12-20T20:28:38Z · [yyV7CrT1…](https://explorer.solana.com/tx/yyV7CrT1QEWwUfG9kvY4JeMGrQCkJ4zKM1DNhRDHWEVHpwMxytX3QLRQ6gavMYNCXVomK4TJgQHyZvHnrRbxz3Q?cluster=devnet)
+- 2026-12-20T20:29:50Z · [4gkdTJVE…](https://explorer.solana.com/tx/4gkdTJVEKM7eHiwCdycPUEd4vGu6v9QUzmeLrCTAg9enhLMZgcAZpE66QJ1TZK6vaz2VN1rpJpsfZzhgmdWq7eHg?cluster=devnet)
 
 ### Eight seats, eight private payments
 
 Each seat: a private payment on Solana (USDC into the player's private balance, 2.5% to the fee vault, House as fee payer), then `take_seat` in the rollup.
 
-1. payment [3nLgKNmv…](https://explorer.solana.com/tx/3nLgKNmvbufmruDVxVq7CbGGbBBx1RfDXe1wFJtV5BD8RdKJBU7hadvWnVtVGdi7iabgrK6hAUXJz763Gi8JGq4N?cluster=devnet) (852 ms) · in the private balance +1523 ms · seat [2n5QMtQx…](https://explorer.solana.com/tx/2n5QMtQxJRrv4EWNG8M7Ct7k32Vus4Efm5yDzVQMStieCjaZ5oFK5wMww5Wh5oX6KzCce53rDdcaXar4cmZk4jRC?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) *rollup* (638 ms)
-2. payment [39gAbNJT…](https://explorer.solana.com/tx/39gAbNJT1aHSWhDuUgLTSy51GgWp6JwoWxZrFnyAJArbkN5Ws5zL5eMA14hELfiQL2XhbseyK7ag7vveah4kmY8n?cluster=devnet) (879 ms) · in the private balance +1530 ms · seat [KMheXW78…](https://explorer.solana.com/tx/KMheXW78bYaYWFAaVe5P9qcF5KonZLPP4drDkryjeksmEiL69xV5QSEB1P1ubXHTeTKoTYkhtj1HXmwWYKpi9Tj?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) *rollup* (453 ms)
-3. payment [VP4gbMS1…](https://explorer.solana.com/tx/VP4gbMS1CoKQG24wTf3ijWdBN9MfWAHRvDAGCiVmahN6AEraWVmpbXuSje7kLAefh9HuBR4DapNUX71eDG68F8y?cluster=devnet) (1242 ms) · in the private balance +1092 ms · seat [5U1zTcGy…](https://explorer.solana.com/tx/5U1zTcGy7KxZcesYbbGsRn552rdJSwRs3chQyNXgV56ksxpLTMc3a2zg1bZSMH1N4Z6JX2jWShRzNKQa92G7uTUf?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) *rollup* (451 ms)
-4. payment [5hpC3idc…](https://explorer.solana.com/tx/5hpC3idc5kba7enwkswhQP8NsU13oxVK3R3c9nT4hVuqsVXAn8WahxKCVNJ6Dt2bfuBY7xKMgaSJhYdTY4hapPUg?cluster=devnet) (1233 ms) · in the private balance +1103 ms · seat [7sTsgQkQ…](https://explorer.solana.com/tx/7sTsgQkQv51NGqkJ3kwsjV7zoev79ASy8kgeCK6guTf8BDAhYPUFrWLufjYavXkmVNPXAuQxw2LBRrxUtjvLqVc?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) *rollup* (453 ms)
-5. payment [4tKsMijh…](https://explorer.solana.com/tx/4tKsMijhrBhKrvjX1MqS3WZGfJ2gN15h32ipTABqmNVoTSMVmB1WVAYuoTeGbD7sErfMCRjAhke15Rb6M2W1WSRn?cluster=devnet) (1243 ms) · in the private balance +1087 ms · seat [j6Lt9ok3…](https://explorer.solana.com/tx/j6Lt9ok36LZAGC1Q3SkPz7iTwpRWTeq4fs1BpiRMNmtE4D5U3xD3AmDCK6N3rB9bbMSpqLQUmbZhH2h1wLNeKcR?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) *rollup* (734 ms)
-6. payment [5h1dAKbL…](https://explorer.solana.com/tx/5h1dAKbLFmyafXJmwWJPKs1CDM114eXh8465QPiHkqdf6g1BJ15F6fR2T7ewPKBGwinQrg68LofL8Tzo3J7ST1o3?cluster=devnet) (933 ms) · in the private balance +1555 ms · seat [2XvjHBqj…](https://explorer.solana.com/tx/2XvjHBqjD9A6HDJo6mw1jUR89S9rAU1voTAKXCxRV5h1usp4HSJMuSP5bUKN9sacHPEYzxgwimKQKUnAECXadit4?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) *rollup* (463 ms)
-7. payment [3Pn7cVmX…](https://explorer.solana.com/tx/3Pn7cVmXfVeh2cbxoQ4tMNYPkM6pCBLXXYHogwAkqdfmLRNZzRFcrwMwZ449k67JByoQBu2kRQvuLETeRFCrXr9w?cluster=devnet) (1226 ms) · in the private balance +1114 ms · seat [4R6iTGmX…](https://explorer.solana.com/tx/4R6iTGmXvvaPsTvVsJnq8CGP8zxZehGvNfxsrFGiBs8Cq7NYUbZWeC3bVHamvEqCcPf45AMD1FcmGWJ8XyQsCF99?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) *rollup* (463 ms)
-8. payment [543DQSgW…](https://explorer.solana.com/tx/543DQSgWJ6jC727VqU2E83gscoYwarnk36qXAZYnNjdKZSz47iCvfPHPsnq5RW1WNKF8GdDZLEyNmUKLmsviDCwh?cluster=devnet) (1262 ms) · in the private balance +1532 ms · seat [Kh1Z4o7b…](https://explorer.solana.com/tx/Kh1Z4o7b57w2TtZC5qixyqBvos2yh8YxmpJRDVBdDMHtqpnPoESha656gy9UX8EEMyYnAniEm29JTgkADVyukFj?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) *rollup* (459 ms)
+1. payment [3Zmngxh1…](https://explorer.solana.com/tx/3Zmngxh1CcbJsDF74Dj3ffxLQn6K3qNEvRXVk7mfMS5weV4qmbgkNTZhFgg6LepAdK23atRdyjtGXs4DXvP6JmJ2?cluster=devnet) (1283 ms) · in the private balance +1095 ms · seat [2Zr8o1EZ…](https://explorer.solana.com/tx/2Zr8o1EZJGh7BZSYqorwwdGGGoAU2W3peyU1QKt9kdyVghNzie4m33RoPBgNFW7hPNRJ4CHjNmuiiNtZUipKujSK?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) *rollup* (616 ms)
+2. payment [2DZow93Z…](https://explorer.solana.com/tx/2DZow93ZF2t3YdMd22E7anP35Ry9U92Gyu7XziD1LHYPbkJSxwRRdqUfx3Snw5x8U8jmsxFgbhpMvhomCrscp1ea?cluster=devnet) (890 ms) · in the private balance +1104 ms · seat [o3cDByuM…](https://explorer.solana.com/tx/o3cDByuMwHQXm6NoECvw11WJfttHT1gjijsG96AqcEBbjkHS1JWQMkQdsJQheXU8zr41Maq8APKFgwLhXdCCkW2?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) *rollup* (450 ms)
+3. payment [LJzHju14…](https://explorer.solana.com/tx/LJzHju14Zc6PqszhdpFVEXutMG7yfYz6Uuy61S9YWHpqNq3uW71ySxVw6qwLeAuLrbUU1S8dg7Hrjj6Mw6Ubbom?cluster=devnet) (824 ms) · in the private balance +1505 ms · seat [4fMjRdRg…](https://explorer.solana.com/tx/4fMjRdRgEspq6tCmnFY4PRPkV1kjf36Rx51QR1uH9VCtELbDBxc4g46F6jxA4sumBzKwokzLS74Lypp7eUM4ssrj?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) *rollup* (450 ms)
+4. payment [2Ae5GZsP…](https://explorer.solana.com/tx/2Ae5GZsPkwTJXKcaFavSrhcUNnebGAFJcMg11jiA9A2b2xGc4zQGgm5FaE1i7skhFAopbCgHkKZnB4r83RUL9YQm?cluster=devnet) (878 ms) · in the private balance +1521 ms · seat [pNtjsdZ3…](https://explorer.solana.com/tx/pNtjsdZ3oM7EAsFkjpQQtDW1aRarVUW1SV7bgbX3XTXYh9niThMM7odWdrhZ5UpTG7rbb8LJJQtEXah8Y7pFSG1?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) *rollup* (450 ms)
+5. payment [Xe6ayR76…](https://explorer.solana.com/tx/Xe6ayR76WF7pokh7vSmrcuChhAWDyAKnNcdq3Yvc3fnS4XTXWm7J6bdNCwLuPyUr4GsWKkEHbn1ufQBGTCCcxKk?cluster=devnet) (861 ms) · in the private balance +1523 ms · seat [iGeWadNp…](https://explorer.solana.com/tx/iGeWadNpFfVeZHe6xNX3rNGGwhhC62hrMx2XEwK34s52iu5mLvfYbXkDmL4CqBvvDWagThsXyTMraUodyXFCEkP?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) *rollup* (451 ms)
+6. payment [4DwZkbDG…](https://explorer.solana.com/tx/4DwZkbDGPcAuFj7dNuBXyEbRDHDwkRuQ8v6a33EKDybqbmJ6wKYcmjutJUouAxFqq5HG9GiiE7nxdCiGmtAATWgP?cluster=devnet) (843 ms) · in the private balance +1527 ms · seat [3nhMX9oc…](https://explorer.solana.com/tx/3nhMX9ocfuo5reh53cUqB4kcMPTnS8MkPX8Di6sZcxongTqQqHT5x4KGNzMAFMnJP8N6eFy4pfbEP2oEqw17Hu6p?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) *rollup* (446 ms)
+7. payment [4CrPgEEG…](https://explorer.solana.com/tx/4CrPgEEGSSjrdBmSX4zcTctWDvdqL2JnwLAXnQ3q9hyMZ9DVt9wEgfEcmBQ7AbaUsw1MzipLqxBEEZnoNYXQ97is?cluster=devnet) (845 ms) · in the private balance +1526 ms · seat [5hAJ8FQ9…](https://explorer.solana.com/tx/5hAJ8FQ9mP6kBwWeYuXGKDxtS8KAxdPKpjJ6JzQYp42NFpymWcKUgW8usnfdLpyUxX9pXp8F7oLV58vFrdPU1EZB?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) *rollup* (451 ms)
+8. payment [4b9BQyDV…](https://explorer.solana.com/tx/4b9BQyDVr9x7TCUVHXzK7x9Zbfo51pxobhNjZvFV2Mwu7PGXAgwRYFGRfU8b6obsJ9dzfetD1Z4EqmmV9ZjdKiNu?cluster=devnet) (1307 ms) · in the private balance +1089 ms · seat [4YSvTyXJ…](https://explorer.solana.com/tx/4YSvTyXJTtjYuGgM6Hw4QGhQFpb3M7qegTPHRKBfG9wAapuXdTtaWjax5VZ69dJXhVZZvgPhFKaEE1LgLhAkybS8?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) *rollup* (449 ms)
 
 Fee vault collected $4.00 from this table.
 
 ### The rip and the deal
 
 - The eighth `take_seat` requested VRF inside the enclave; the callback wrote the seed into the sealed account.
-- Deal [2Rd22tcF…](https://explorer.solana.com/tx/2Rd22tcFwG1sRKzwiWaWYWb7zZDy7NpVcsKYN62htoDViy2v5VzRG81FKRsfeHqm9fs9uK7oRMScaApXnUNh8wC2?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) *rollup*: pack $147.20, slabs together $65.71, seat order 8·6·1·4·2·7·5·3.
-- Commitment posted to Solana: [64GQF8FU…](https://explorer.solana.com/tx/64GQF8FU8ECG7qubkfpM6xDwVccwQSVvCPHeZk1FPgsE2buWsuzSebuuNgu4fLyGL5DBcB8wL1d7rBiq3Cf59C35?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) *rollup* (commit), commitment `5371ca9d4a800eb5f2500029a2fcb60a766ace2fc4a87a4368e33bb798a37402`.
-- Referee crank armed: [4mnXMpY5…](https://explorer.solana.com/tx/4mnXMpY55TWV4koPzei7z8qo9iXxwFbSCm4dhPd6HcTREJKwgJ2SGmxj8QwpDMVU7YTSAiJKcYe852hpZojPBWB8?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) *rollup* — Hydra crank `GcaAa4D4NpGVkBJxgLfKZVe3QshmT14yF9dJHhfbjudh`.
+- Deal [kKAvGVVZ…](https://explorer.solana.com/tx/kKAvGVVZX6yk5aLXAYiS9vpV5ewnjsbTSAaXkobT4d4xL76MYa98ERB8dkxDXPKPv9LferXz413VqUNqsasUMMs?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) *rollup*: pack $147.20, slabs together $71.93, seat order 3·6·1·2·8·7·5·4.
+- Commitment posted to Solana: [335xufYG…](https://explorer.solana.com/tx/335xufYGMWZg6PLjyCeMEmPBHRB7urmeHrpUTnKSi5WUiaZ1BZuzGbnv5uvpmYpVHNxJ6SE74TJ1scWH7NjC7osW?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) *rollup* (commit), commitment `96e7927f5ca714b962789a8573c268548c8417bc25499e81def12cae12a19bb7`.
+- Referee crank armed: [5aZWdwci…](https://explorer.solana.com/tx/5aZWdwciAtcBVrMD3X9vg1MwJ5qMXzi6smE6i6azd7JHzGKdNCY3w1uKLMWc23w7PRorhJiiaqaYcMsevTBd6xJf?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) *rollup* — Hydra crank `7fbmGvBYZkFWxx9JLU1VeQKzfAPcNAoDnnG27Pg8n4RK`.
 
 ### Twenty-four picks
 
 | # | Seat | Card | Was | Tier | Value | Tx |
 |---|---|---|---|---|---|---|
-| 1 | 8 | SOL 187690018 | face up | Rare | $11.22 | [43qh64tr…](https://explorer.solana.com/tx/43qh64trUUJ4c1HxTqzePfmzEMeAkAsh53e36n5FhfkxNSepQHkj2zoT3DTvSDApZfoubJKVhakQkqByPQLqrqNx?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) |
-| 2 | 6 | JUP 55562832 | face up | Rare | $10.90 | [2kmzXHdd…](https://explorer.solana.com/tx/2kmzXHddKj3MAoVCai2B2rFLfrvVmsHeWPZBJLXa9m6aPYHhZkyFe2CHCGjLpnovZfLscWMCQnJBs8N4ouURsdST?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) |
-| 3 | 1 | BONK 332131306081 | slab | Rare | $6.66 | [3bShEfZv…](https://explorer.solana.com/tx/3bShEfZvXmeqGcbCRhFvcmSJkRSpfRiSfJ6nzo5SzD5uq5qdsXn85SStTCjTN3dAfZ3edPy31MERoLXqia8F1hBd?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) |
-| 4 | 4 | JTO 58464880139 | face up | Rare | $8.70 | [4H3xNqBB…](https://explorer.solana.com/tx/4H3xNqBBBePm8CpXLLiPiYwaHYZX9aBK2umX3mBeQQRGehYnuw3UPKTFAn2KwZVJc3gLkhj7Ufcqfou4irMavAhM?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) |
-| 5 | 2 | RAY 3598459 | face up | Common | $4.60 | [4cvZpX5h…](https://explorer.solana.com/tx/4cvZpX5hsGhQPnvN9kdBgmbPSdAfVemTzSjh5b2hxKyeKpG7nCfxfJahF7RtHCfmwADvq9cqrPot53NhZBwrFKv4?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) |
-| 6 | 7 | JTO 30576058769 | face up | Common | $4.55 | referee crank |
-| 7 | 5 | WIF 57805003 | slab | Rare | $6.68 | [4SgZ4v7h…](https://explorer.solana.com/tx/4SgZ4v7hUwq2euJNyusAcYE4ZiF6mJzJCKWoTw6f99rFLeki6g5g8he3u7pPqZzx1tuxkvabaYHXt1nB5pAJAvi?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) |
-| 8 | 3 | WIF 22646885 | slab | Common | $2.62 | [3Z85ypvr…](https://explorer.solana.com/tx/3Z85ypvr7cQGUb6BZaxJNdyftBCLwFW9MeyGzRg6JRKUEVfuo3Ag9Fb6qSoGaUxZRsovo7dWeTbprfQrDwnGeo6V?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) |
-| 9 | 3 | RAY 2221166 | slab | Common | $2.84 | [4qKdkmqn…](https://explorer.solana.com/tx/4qKdkmqndZ4dm4Q1vzhABLdFya3nK9v234KiAF4pGgdMVuTfe28QjPxNT2TZmG67jTYXRHNgnYtdwdDDUobegXYU?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) |
-| 10 | 5 | BTC 94923 | slab | Chase | $44.16 | [5cEsGEyo…](https://explorer.solana.com/tx/5cEsGEyosz5f7PeZphYNka49R9tETZJ1DDKRwtgBaVVvfoiwsfveGUSeRp9TVsRqx4VpXiNj75ebPtTcucKFRQrF?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) |
-| 11 | 7 | WIF 23801059 | slab | Common | $2.75 | [5AA2aWPq…](https://explorer.solana.com/tx/5AA2aWPqnF7wrS8C2hvvoDTfa5TaDHNaZXmZcWy54Fc1FxsqRyz8kLhWsrPGTxe7ZHc6daQXXHuubKyHAPBW94wB?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) |
-| 12 | 2 | BTC 8298 | face up | Common | $3.86 | [49okYNKy…](https://explorer.solana.com/tx/49okYNKyAFjcyLduQmwgpB69wX5mENGYn7wAcqNq3eeFs15ZdoNfgJYVv2neeBPWjKF8p4W5YDLTBCpS3s8ueaVZ?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) |
-| 13 | 4 | POPCAT 153781684088 | face up | Common | $3.75 | [4xQrUYaC…](https://explorer.solana.com/tx/4xQrUYaCY1hhKrUzMmv5cgzfpPjYdwE6q4kXUTqscWaxv8mr2hZSMsAaMXySdn75sJcu7Wafamu6Qiy8Cfamm2jS?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) |
-| 14 | 1 | JTO 24252530078 | face up | Common | $3.61 | [4Sje7WVu…](https://explorer.solana.com/tx/4Sje7WVuGj2cW7xirb4XJ4E7sncjhRfopJwaNUtR9x6yaT4jw9XRKdU1QfwmutXT4sbhrQvHXoxVY82GCNcGiY8Z?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) |
-| 15 | 6 | BTC 7523 | face up | Common | $3.50 | [3zyujFbo…](https://explorer.solana.com/tx/3zyujFbomvPSDeuEXHv4JVUs9iRopT5tUJVKNBwpfLUoEGFhG9b25NPrzpDuNWM5xcZJXBQEwP8mMatjbokqY8fv?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) |
-| 16 | 8 | RAY 2650159 | face up | Common | $3.38 | [GnA94uBK…](https://explorer.solana.com/tx/GnA94uBKRcjRLT1aTFfQugx65Pd7iAfd4jDfszYotvkLDMcWuG1iMphV3w37chZUXe8NFmaM62RawGZXMWuXJCM?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) |
-| 17 | 8 | JUP 17218844 | face up | Common | $3.38 | [5ApPHWBw…](https://explorer.solana.com/tx/5ApPHWBwJTAdYvnBTLTAAErVxSZiRx5aLkqpjKcPwxqpUvvEJuFzFdGAuSj6f2hPPacGdGpfrM5RCpUNAt3be2oH?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) |
-| 18 | 6 | PYTH 76520610 | face up | Common | $3.33 | [4uREuPaJ…](https://explorer.solana.com/tx/4uREuPaJT98yadoMznB6wZccavNehjFHCehuiu9vxuShyXPvGxdNgydkxWcHaSdMfm7W1mKGyK9wbxHtpdnxSfy9?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) |
-| 19 | 1 | ETH 191642 | face up | Common | $2.95 | [5fNzLVo1…](https://explorer.solana.com/tx/5fNzLVo17SUgoSbJjB3Lix8rhTkZN1Yq9BKGfUbiMZsJ4MpuXvRe3c8aKgqQJqTVfwDwVBg2c7h3pXFx5E5TkKno?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) |
-| 20 | 4 | BTC 6198 | face up | Common | $2.88 | [G4PZwcNL…](https://explorer.solana.com/tx/G4PZwcNLbfUNpFD9sPKgqbr8UJ8zP7nFiQyEVAAHdYiC9cgLTbegKJN3RKF2Jrx5fWuJrh3bfqraxanPDCTzWGh?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) |
-| 21 | 2 | ETH 186957 | face up | Common | $2.88 | [67dKR7Mh…](https://explorer.solana.com/tx/67dKR7MhRD5YRQLzduQw1tNK1qxW7Pnj2xTXrKvxZS5tELCsVcbNKnbRvxdqCQKjhG7W9m9tyRtgjABQZzy3jRWn?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) |
-| 22 | 7 | BTC 6152 | face up | Common | $2.86 | [yeaTEvXZ…](https://explorer.solana.com/tx/yeaTEvXZwop2mSf4NoKzsKtMUVzYLEKF2oyFN9SuTJCfEG8KkW9BRwaVRAq43sD1Q4xidcph6Mtu1tfYCTPR4EA?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) |
-| 23 | 5 | RAY 2029248 | face up | Common | $2.59 | [4eRpWkDF…](https://explorer.solana.com/tx/4eRpWkDF8asArjejEZtheJB4dNpxRrtxpDHvofC7Pu8E3tzxUjsq3CV13vNJCzboypgmTH9mEis7odr2VXbEg2rT?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) |
-| 24 | 3 | BONK 127765553339 | face up | Common | $2.56 | [3nH7e1Gr…](https://explorer.solana.com/tx/3nH7e1GrUHKDLyKk9xujT9NubsTSqm5JLSBNvMvzais8u1U7shwAqNf3int1qJNqSGiXqvnUfKKHpkNkTdHPcX5F?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) |
+| 1 | 3 | BTC 15572 | slab | Rare | $7.29 | [8Mxfp8PS…](https://explorer.solana.com/tx/8Mxfp8PS2dgo6kt3p3HuFTYr4Uz4XyHdmA42eaUNEaqtFbs5tv8A5q4UVWHwmQHU8ooVAZSazZbxcPHPZbTDKtx?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) |
+| 2 | 6 | SOL 164126502 | face up | Rare | $9.91 | [5CXTdy2S…](https://explorer.solana.com/tx/5CXTdy2S4ZLH15WkqDAj1DxkxBxkSSSUz3jdipAvAYGeEXYbSy6uWsmWZGUAr6CftWTGwDrWEzrrN6FkUNEahk4Z?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) |
+| 3 | 1 | ETH 2845709 | slab | Chase | $44.16 | [4itsLEeH…](https://explorer.solana.com/tx/4itsLEeHpyW6bZ1ndLfgDKRcYFLc4GLEvWFXi22cXNNBuphtUbeZZmBd29G9RCrnSEQ25gJZmPhzvZm7vWca3ZjB?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) |
+| 4 | 2 | JTO 59944478250 | face up | Rare | $9.02 | [3ZrLMYMR…](https://explorer.solana.com/tx/3ZrLMYMRetdezUSxvD6WMvKcXfzxJSnBTdaqteuytH1BXeuiaGKtDFfx42rkPUvSauQetaz4jfymDEmWKEyArVac?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) |
+| 5 | 8 | RAY 5936231 | face up | Rare | $7.63 | [123aTmSW…](https://explorer.solana.com/tx/123aTmSWkzRmXbZRGYJGLP6HgeEaC79NwLQrapQ3kPAqL2YNoyPfQFyxrmxVJtEkbrkTevBrxXD5hphiJjWubXAJ?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) |
+| 6 | 7 | SOL 70023939 | face up | Common | $4.23 | referee crank |
+| 7 | 5 | PYTH 73808781 | slab | Common | $3.22 | [4LpWFr4c…](https://explorer.solana.com/tx/4LpWFr4cHsCJnk3jBa3pLuqUhXy9YpjqUChvMTLgywuCmQS7z3415qeEjoCVQK567SxTkDGTdiZSkunhsv484YtW?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) |
+| 8 | 4 | SOL 69859438 | face up | Common | $4.22 | [2ppSH6kv…](https://explorer.solana.com/tx/2ppSH6kviZm9p6VHpJfMKdEPWUhhqGBvwmDHNkhwWAgcKSRKWRCFS3UbW3qWs44Jhth6C6VLdvbjsMTFXoZ8Kqj8?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) |
+| 9 | 4 | SOL 69475596 | face up | Common | $4.19 | [5xjvvsJT…](https://explorer.solana.com/tx/5xjvvsJTeChVZi1T4s4CXou9z94HqKjCkKTRauE2sUKQQm3xuDiaAg6gX8whKPm8F6cohpYqTnpxjspEwMPbetd5?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) |
+| 10 | 5 | SOL 59440835 | slab | Common | $3.59 | [3X5gyJ82…](https://explorer.solana.com/tx/3X5gyJ824eiGrDDCd7uqSpJyLmtUNxh1mmyYV7Xa77LwNJZ9MAaP1fyN6RW6PY1kajEK5UskCzUhkde9bJEaSYKy?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) |
+| 11 | 7 | WIF 28761938 | slab | Common | $3.36 | [67e7XKxh…](https://explorer.solana.com/tx/67e7XKxh96LQgo7s7EdTt5t5rvgXuiC1mhTMn8WYcwokudRuXQTCdxT9qeMxjAxqFZWrAYgAZYzuPHb5NGXiq7U1?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) |
+| 12 | 8 | JUP 21083502 | face up | Common | $4.17 | [5RMWUzH6…](https://explorer.solana.com/tx/5RMWUzH6w6wqEXMNYpdGerMRFi6V5a8WbxfBdVyv2LX7RjozKEjBEMY76tBE9SSFqFvbgFvFrZc67GH6ZqMMdnBC?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) |
+| 13 | 2 | JUP 20330522 | face up | Common | $4.02 | [5sFm5x4n…](https://explorer.solana.com/tx/5sFm5x4nerZ5oQcF5gLXGRjrRhueXDUvTQSCk9uuhuNd6My6VCYYun5qSg1GkJapKvLP2GLcq71rXsjHoH56GcXc?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) |
+| 14 | 1 | RAY 8030555 | slab | Rare | $10.32 | [3pCqTjGd…](https://explorer.solana.com/tx/3pCqTjGdcxbQr7ovHAP68967gKW7GirarCZpZEYhuKFW3tqypxPsCVteYVB3HyY1o3AXfqq4u2x5n3ncqbXQZPQF?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) |
+| 15 | 6 | ETH 227997 | face up | Common | $3.54 | [zq57QAnp…](https://explorer.solana.com/tx/zq57QAnpyusT8QtSvFVXK5N8RT4uo3kBQcXogBAX8ahiGbWKkqcz45YzqYXBRAKTHJ3BidQxvaqhVwbVY7f2U1q?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) |
+| 16 | 3 | SOL 55218557 | face up | Common | $3.33 | [5BHhcCP9…](https://explorer.solana.com/tx/5BHhcCP9auPeSVajLTHPSJVdP1rK1unbWAeb87Wc7jtFd65B3oJz6Dfkk4B4AKtUCSpjMJ6sr4xn4Dzt8hsK5Jmd?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) |
+| 17 | 3 | BTC 6436 | face up | Common | $3.01 | [5FfyQPZK…](https://explorer.solana.com/tx/5FfyQPZKWouSqrdTGEmWuvJ5CX7tyu2QnHJnyRJj6T9UFe3CqH6bnREDY4hRvXB2LGfHbHhakQVoub7GjRNbKsbw?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) |
+| 18 | 6 | PYTH 64402519 | face up | Common | $2.81 | [2tLkgDB1…](https://explorer.solana.com/tx/2tLkgDB17F2kShtrijcnp7EhsZ81iGE6CeErLLRB4LNBZRejko3NR6Xn53Hcu64WvQ5bPF74z5vPiem5YJnwtS2C?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) |
+| 19 | 1 | WIF 23094560 | face up | Common | $2.70 | [4qUw3Z3V…](https://explorer.solana.com/tx/4qUw3Z3VreJhz818q6gJGXFSUKhpbsGdeLj54SuVA42S3jKMXui4CwcUVcyzQSvh3y4qmPUuMJNHDBBeFKo9dBw7?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) |
+| 20 | 2 | BTC 5545 | face up | Common | $2.59 | [2pTPJxVm…](https://explorer.solana.com/tx/2pTPJxVmNUZL18f2G6pH3dR22NiMYV7sFWumyEVEdKaWQqPN9kkDepmYwHPgv66ZkpuEqh7aaW2rj6xHpo2C7v2S?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) |
+| 21 | 8 | POPCAT 103764040743 | face up | Common | $2.58 | [4yC3zLJh…](https://explorer.solana.com/tx/4yC3zLJhaj5USyF9Lo9AZxoDg3LzHcJ3fJyGm8ANtqgkJjwKkTXgM6vVZC57fSmfZbBbRm56t9o7WcWPTtXSd21p?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) |
+| 22 | 7 | SOL 41893720 | face up | Common | $2.53 | [5P6zbLvP…](https://explorer.solana.com/tx/5P6zbLvPXxUZ1Ykfd2TALPMLJVyjthS5A6JMA28sRUPzRFpyTbkvTkcRsjwK4qyWY1XfihzRKsmpECcohQLhSFmC?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) |
+| 23 | 5 | BONK 120987633557 | face up | Common | $2.45 | [3iRy6GjC…](https://explorer.solana.com/tx/3iRy6GjCyY5zQfMamt1UpH1JBPK6C7hUg35Ns3Ece7x1HWUqfUSfHqgf6FjFEqCDQhmZYm7zGLHNYnhBocE1nH9N?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) |
+| 24 | 4 | SOL 38822969 | face up | Common | $2.34 | [2fGtzUDv…](https://explorer.solana.com/tx/2fGtzUDvmXA3mhpSVf9jpwJmXD183bV7TXSctwUMSiF81Tv6hrxbw4d8GhqqvS3gAgbKJxZqzUHYvaddeRCn4sQY?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) |
 
 ### Checks from public data
 
 - ✓ night is closed and its seed published — status 5
 - ✓ every card re-derives from the seed and the posted prices — 24/24 cards match; pack $147.20
-- ✓ seat order re-derives from the seed — order 8·6·1·4·2·7·5·3
+- ✓ seat order re-derives from the seed — order 3·6·1·2·8·7·5·4
 - ✓ salt comes from the seed — salt = sha256(seed ‖ "salt")
-- ✓ the seal posted at the deal matches the pack — commitment 5371ca9d4a800eb5…
-- ✓ exactly one Chase, dealt face down — Chase BTC $44.16
+- ✓ the seal posted at the deal matches the pack — commitment 96e7927f5ca714b9…
+- ✓ exactly one Chase, dealt face down — Chase ETH $44.16
 - ✓ every pick was made by the seat on the clock — 24/24 picked, 1 by the clock
 - ✓ each seat drafted three cards — 3 3 3 3 3 3 3 3
 - ✓ every card was delivered — 24/24
@@ -91,6 +91,8 @@ Fee vault collected $4.00 from this table.
 - ✓ calling the referee directly (not from its crank) → `IncorrectAuthority`
 - ✓ pick out of turn → `NotYourPick`
 - ✓ auto-pick while the clock runs → `ClockRunning`
+- ✓ open a slab in the pick's own slot → `RevealTooSoon`
+- ✓ deliver an unopened slab → `SlabNotOpen`
 - ✓ pick a card already taken → `CardTaken`
 - ✓ manual timed-out pick inside the referee's grace → `ClockRunning`
 - ✓ close before delivery → `NotDelivered`

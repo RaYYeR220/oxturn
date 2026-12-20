@@ -26,7 +26,9 @@ pub fn process_undelegation(accounts: &mut [AccountView], mut args: Args) -> Res
     require!(buffer.is_signer(), ProgramError::MissingRequiredSignature);
     require!(buffer.owned_by(&DELEGATION_PROGRAM), ProgramError::InvalidAccountOwner);
 
-    let (_, bump) = Address::try_find_program_address(account_seeds, &crate::ID).ok_or(ProgramError::InvalidSeeds)?;
+    let (expected, bump) = Address::try_find_program_address(account_seeds, &crate::ID).ok_or(ProgramError::InvalidSeeds)?;
+    // The seeds must name the account being re-created.
+    require!(expected == base_key, ProgramError::InvalidSeeds);
     let bump = [bump];
     let mut signer_seeds: [Seed; MAX_SEEDS + 1] = core::array::from_fn(|_| Seed::from(&[] as &[u8]));
     for (slot, s) in signer_seeds.iter_mut().zip(account_seeds.iter()) {

@@ -106,11 +106,28 @@ export async function pick(t: TableView, card: number): Promise<PickResult> {
   const er = await rollupAsPlayer();
   try {
     const r = await sendAndConfirm(er, [await ox().pickIx(k.publicKey, t.address, card)], [k], { label: "pick", timeoutMs: 15_000 });
+    if (t.cards[card].sealed) void openSlabSoon(t, card);
     return { sig: r.signature, ms: r.ms };
   } catch (e) {
     const why = refusal(e, PROGRAM_ERRORS);
     if (why) throw new Refused(why.name, why.msg, (e as { signature?: string }).signature);
     throw e;
+  }
+}
+
+/**
+ * A slab's contents go public only in a later block than its pick, so nobody
+ * can peek and undo. The table's referee crank opens it within a tick; the
+ * picker's own client also asks right away so the card turns over sooner.
+ */
+async function openSlabSoon(t: TableView, card: number) {
+  const k = playerKey();
+  const er = await rollupAsPlayer();
+  await new Promise((r) => setTimeout(r, 60));
+  try {
+    await sendAndConfirm(er, [await ox().openSlabIx(k.publicKey, t.address, card)], [k], { label: "open slab", timeoutMs: 10_000 });
+  } catch {
+    // Already opened by the crank or the House: nothing to do.
   }
 }
 

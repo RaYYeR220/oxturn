@@ -33,7 +33,7 @@ pub mod state;
 #[cfg(test)]
 mod tests;
 
-pub const ID: Address = solana_address::address!("9ypdPAJuErLwwxM4StV4bKrpkqVxqyHGNbERxxeZG2CR");
+pub const ID: Address = solana_address::address!("9XM2nKvwWNDwc6SDqLjcTiNhrjMtQSeLieoEGJ1mKqxB");
 
 /// This program's `["identity"]` PDA, which signs its VRF requests. Derived at
 /// compile time: deriving it at run time costs hundreds of thousands of CU.

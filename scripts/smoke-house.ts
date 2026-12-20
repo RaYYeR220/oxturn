@@ -160,7 +160,15 @@ async function main() {
       T.deliverAndCloseMs = closedAt - (dealtAt + (T.draftMs ?? 0));
       log(`night closed`);
     }
-    if (closedAt && (view.onSolana || Date.now() - closedAt > 60_000)) break;
+    if (closedAt) {
+      // Read Solana itself: the closed table is a plain account of the program again.
+      const onBase = await ox.fetchTable(ox.base, ox.tableAddress(id)).catch(() => null);
+      if (onBase && onBase.status === 5) {
+        view.onSolana = true;
+        break;
+      }
+      if (Date.now() - closedAt > 60_000) break;
+    }
     if (Date.now() - seatedAt > 15 * 60_000) throw new Error("night did not finish in 15 minutes");
     await sleep(250);
   }

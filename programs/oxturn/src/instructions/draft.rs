@@ -7,7 +7,7 @@ use pinocchio::{cpi::Signer, AccountView, Address};
 
 use super::{ix, Args};
 use crate::checks::{self, pda, program, signer, writable};
-use crate::constants::ids::{ASSOCIATED_TOKEN_PROGRAM, EPHEMERAL_VAULT, HYDRA_EPHEMERAL, INSTRUCTIONS_SYSVAR, MAGIC_CONTEXT, MAGIC_PROGRAM, TOKEN_PROGRAM};
+use crate::constants::ids::{EPHEMERAL_VAULT, HYDRA_EPHEMERAL, INSTRUCTIONS_SYSVAR, MAGIC_CONTEXT, MAGIC_PROGRAM, TOKEN_PROGRAM};
 use crate::constants::*;
 use crate::cpi::{now, schedule_commit, token_transfer};
 use crate::error::{require, CheckError, OxturnError, Result};
@@ -55,9 +55,15 @@ pub fn deal(accounts: &mut [AccountView]) -> Result {
     writable(pool)?;
     pda(pool, &[POOL_SEED, house_key.as_ref()], h.pool_bump, &crate::ID)?;
     writable(table_usdc)?;
-    require!(table_tokens.owner == table_key && table_tokens.mint == h.usdc_mint, OxturnError::BadAccounts);
+    require!(
+        table_tokens.owner == table_key && table_tokens.mint == h.usdc_mint && *table_usdc.address() == checks::ata(&table_key, &h.usdc_mint),
+        OxturnError::BadAccounts
+    );
     writable(house_usdc)?;
-    require!(house_tokens.owner == h.authority && house_tokens.mint == h.usdc_mint, OxturnError::BadAccounts);
+    require!(
+        house_tokens.owner == h.authority && house_tokens.mint == h.usdc_mint && *house_usdc.address() == checks::ata(&h.authority, &h.usdc_mint),
+        OxturnError::BadAccounts
+    );
 
     require!(table_status == status::SHUFFLED, OxturnError::WrongStatus);
     require!(load::<Pool>(pool)?.private, OxturnError::NotSealed);
@@ -176,9 +182,9 @@ pub fn arm_referee(accounts: &mut [AccountView]) -> Result {
     check::<Seal>(seal)?;
     writable(table)?;
     let table_key = *table.address();
-    let (seal_bump, table_status, table_crank, house, id, table_bump) = {
+    let (seal_bump, table_status, table_crank, house, id, table_bump, pick_slots) = {
         let t = load::<Table>(table)?;
-        (t.seal_bump, t.status, t.crank, t.house, t.id, t.bump)
+        (t.seal_bump, t.status, t.crank, t.house, t.id, t.bump, t.pick_slots)
     };
     pda(seal, &[SEAL_SEED, table_key.as_ref()], seal_bump, &crate::ID)?;
     writable(crank)?;
@@ -206,7 +212,7 @@ pub fn arm_referee(accounts: &mut [AccountView]) -> Result {
             authority: table_key.to_bytes(),
             start_slot: now()?.slot + REFEREE_INTERVAL_SLOTS,
             interval_slots: REFEREE_INTERVAL_SLOTS,
-            remaining: REFEREE_TICKS,
+            remaining: referee_ticks(pick_slots),
             priority_tip: 0,
             cu_limit: 0,
             scheduled: &[ScheduledIx { program_id: crate::ID.to_bytes(), metas: &metas, data: &ix::REFEREE }],
@@ -231,14 +237,25 @@ pub fn referee(accounts: &mut [AccountView]) -> Result {
 
     hydra::require_hydra_crank(instructions_sysvar, &t.crank, 0)?;
     let slot = now()?.slot;
+    // Every slab picked before this slot opens, so no server has to.
+    if slot > t.clock_start {
+        let s = load::<Seal>(seal)?;
+        for i in 0..CARDS {
+            let c = t.cards[i];
+            if c.picked_by != NONE && c.sealed && !c.revealed {
+                open_card(&mut t, &s, &table_key, i);
+            }
+        }
+    }
     if t.status != status::DRAFTING || slot <= t.deadline {
         return Ok(());
     }
     let choice = auto_choice_of(&t)?;
-    take_card(&mut t, &*load::<Seal>(seal)?, &table_key, choice, slot, true)
+    take_card(&mut t, &table_key, choice, slot, true)
 }
 
-/// The seat on the clock takes a card. A slab opens the moment it is picked.
+/// The seat on the clock takes a card. A slab stays sealed until a later
+/// slot: see `open_slab`.
 pub fn pick(accounts: &mut [AccountView], mut args: Args) -> Result {
     let card = args.u8()?;
     accounts!(accounts, [player, table, seal]);
@@ -255,7 +272,35 @@ pub fn pick(accounts: &mut [AccountView], mut args: Args) -> Result {
     require!(t.status == status::DRAFTING, OxturnError::WrongStatus);
     let seat = pack::seat_for_pick(&t.order, t.picks_made as usize);
     require!(t.seats[seat as usize] == player_key, OxturnError::NotYourPick);
-    take_card(&mut t, &*load::<Seal>(seal)?, &table_key, card as usize, slot, false)
+    take_card(&mut t, &table_key, card as usize, slot, false)
+}
+
+/// Opens a picked slab: its contents move from the seal to the table.
+/// Permissionless, but never in the slot of a pick: whoever picks a slab
+/// cannot see what it holds inside the transaction that picked it, so they
+/// cannot keep the pick only if they like it. Opening an open slab is a no-op.
+pub fn open_slab(accounts: &mut [AccountView], mut args: Args) -> Result {
+    let card = args.u8()?;
+    accounts!(accounts, [payer, table, seal]);
+    signer(payer)?;
+    check::<Table>(table)?;
+    check::<Seal>(seal)?;
+    writable(table)?;
+    let table_key = *table.address();
+    let mut t = load_mut::<Table>(table)?;
+    pda(seal, &[SEAL_SEED, table_key.as_ref()], t.seal_bump, &crate::ID)?;
+
+    let i = card as usize;
+    require!(i < CARDS, OxturnError::BadCard);
+    let c = t.cards[i];
+    require!(c.picked_by != NONE, OxturnError::NotPicked);
+    require!(c.sealed, OxturnError::BadCard);
+    if c.revealed {
+        return Ok(());
+    }
+    require!(now()?.slot > t.clock_start, OxturnError::RevealTooSoon);
+    open_card(&mut t, &*load::<Seal>(seal)?, &table_key, i);
+    Ok(())
 }
 
 /// Liveness fallback: when the clock has run out (and, if the referee crank
@@ -276,7 +321,7 @@ pub fn auto_pick(accounts: &mut [AccountView]) -> Result {
     let grace = if t.crank == Address::new_from_array([0; 32]) { 0 } else { FALLBACK_GRACE_SLOTS };
     require!(slot > t.deadline + grace, OxturnError::ClockRunning);
     let choice = auto_choice_of(&t)?;
-    take_card(&mut t, &*load::<Seal>(seal)?, &table_key, choice, slot, true)
+    take_card(&mut t, &table_key, choice, slot, true)
 }
 
 /// Moves a picked card's tokens from the House stock to the seat that took
@@ -308,6 +353,7 @@ pub fn deliver(accounts: &mut [AccountView], mut args: Args) -> Result {
         let c = t.cards[i];
         require!(c.picked_by != NONE, OxturnError::NotPicked);
         require!(!c.delivered, OxturnError::AlreadyDelivered);
+        require!(!(c.sealed && !c.revealed), OxturnError::SlabNotOpen);
         (c.slot as usize, c.amount, t.seats[c.picked_by as usize])
     };
     let mint = h.catalogue[slot_i].mint;
@@ -316,6 +362,8 @@ pub fn deliver(accounts: &mut [AccountView], mut args: Args) -> Result {
     require!(pool_tokens.mint == mint, OxturnError::BadAccounts);
     require!(player_tokens.owner == owner, OxturnError::BadAccounts);
     require!(player_tokens.mint == mint, OxturnError::BadAccounts);
+    require!(*pool_ata.address() == checks::ata(&pool_key, &mint), OxturnError::BadAccounts);
+    require!(*player_ata.address() == checks::ata(&owner, &mint), OxturnError::BadAccounts);
     let bump = [load::<Pool>(pool)?.bump];
     let pool_seeds = seeds!(POOL_SEED, house_key.as_ref(), &bump);
     token_transfer(pool_ata, player_ata, pool, amount, &[Signer::from(&pool_seeds)])?;
@@ -370,21 +418,15 @@ pub(crate) fn auto_choice_of(t: &Table) -> Result<usize> {
     Ok(pack::auto_choice(&view).ok_or(OxturnError::BadCard)?)
 }
 
-/// Records a pick, opening the slab if it was one, and moves the clock on.
-pub(crate) fn take_card(table: &mut Table, seal: &Seal, table_key: &Address, i: usize, slot: u64, auto: bool) -> Result {
+/// Records a pick and moves the clock on. A slab stays sealed: its contents
+/// reach the table only in a later slot (`open_card`), so the pick is final
+/// before anyone, the picker included, can see what it holds.
+pub(crate) fn take_card(table: &mut Table, table_key: &Address, i: usize, slot: u64, auto: bool) -> Result {
     require!(i < CARDS, OxturnError::BadCard);
     require!(table.cards[i].picked_by == NONE, OxturnError::CardTaken);
     let k = table.picks_made as usize;
     let seat = pack::seat_for_pick(&table.order, k);
     let c = &mut table.cards[i];
-    if c.sealed && !c.revealed {
-        let s = seal.cards[i];
-        c.slot = s.slot;
-        c.tier = s.tier;
-        c.amount = s.amount;
-        c.value = s.value;
-        c.revealed = true;
-    }
     c.picked_by = seat;
     c.pick_no = k as u8;
     let picked = *c;
@@ -392,10 +434,11 @@ pub(crate) fn take_card(table: &mut Table, seal: &Seal, table_key: &Address, i: 
     if auto {
         table.auto_picks += 1;
     }
+    // The slot of the latest pick: no slab opens in it.
+    table.clock_start = slot;
     if table.picks_made as usize == CARDS {
         table.status = status::DRAFTED;
     } else {
-        table.clock_start = slot;
         table.deadline = slot + table.pick_slots;
     }
     events::picked(&Picked {
@@ -414,12 +457,29 @@ pub(crate) fn take_card(table: &mut Table, seal: &Seal, table_key: &Address, i: 
     Ok(())
 }
 
-/// Balance of the pool's token account for `mint`. A missing account counts as
-/// zero, but only at the pool's canonical address.
+/// Moves a picked slab's contents from the seal to the table.
+pub(crate) fn open_card(table: &mut Table, seal: &Seal, table_key: &Address, i: usize) {
+    let s = seal.cards[i];
+    let c = &mut table.cards[i];
+    c.slot = s.slot;
+    c.tier = s.tier;
+    c.amount = s.amount;
+    c.value = s.value;
+    c.revealed = true;
+    events::slab_opened(table_key, table.id, i as u8, s.slot, s.tier, s.amount, s.value);
+}
+
+/// How many times the referee runs: once per interval across a draft of
+/// full-length picks, plus spares.
+pub(crate) fn referee_ticks(pick_slots: u64) -> u64 {
+    CARDS as u64 * pick_slots / REFEREE_INTERVAL_SLOTS + REFEREE_SPARE_TICKS
+}
+
+/// Balance of the pool's token account for `mint`: the canonical associated
+/// token account, which counts as zero while it doesn't exist.
 fn pool_balance(a: &AccountView, pool: &Address, mint: &Address) -> Result<u64> {
+    require!(*a.address() == checks::ata(pool, mint), OxturnError::BadAccounts);
     if a.is_data_empty() || !a.owned_by(&TOKEN_PROGRAM) {
-        let (ata, _) = Address::find_program_address(&[pool.as_ref(), TOKEN_PROGRAM.as_ref(), mint.as_ref()], &ASSOCIATED_TOKEN_PROGRAM);
-        require!(*a.address() == ata, OxturnError::BadAccounts);
         return Ok(0);
     }
     let t = checks::token_account(a)?;

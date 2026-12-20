@@ -1,5 +1,5 @@
 {
-  "address": "9ypdPAJuErLwwxM4StV4bKrpkqVxqyHGNbERxxeZG2CR",
+  "address": "9XM2nKvwWNDwc6SDqLjcTiNhrjMtQSeLieoEGJ1mKqxB",
   "metadata": {
     "name": "oxturn",
     "version": "0.1.0",
@@ -399,38 +399,38 @@
             "program": {
               "kind": "const",
               "value": [
-                133,
-                107,
-                223,
-                128,
-                103,
-                80,
-                95,
-                161,
-                71,
-                61,
-                184,
+                126,
                 163,
-                205,
-                110,
-                231,
-                112,
-                253,
-                116,
-                112,
-                38,
-                84,
-                130,
-                185,
-                232,
-                8,
-                114,
-                7,
-                146,
-                183,
-                24,
+                145,
+                136,
                 61,
-                114
+                91,
+                123,
+                42,
+                193,
+                243,
+                196,
+                48,
+                8,
+                138,
+                158,
+                106,
+                79,
+                100,
+                97,
+                18,
+                155,
+                139,
+                167,
+                191,
+                66,
+                225,
+                114,
+                159,
+                144,
+                7,
+                165,
+                144
               ]
             }
           }
@@ -532,7 +532,7 @@
         },
         {
           "name": "owner_program",
-          "address": "9ypdPAJuErLwwxM4StV4bKrpkqVxqyHGNbERxxeZG2CR"
+          "address": "9XM2nKvwWNDwc6SDqLjcTiNhrjMtQSeLieoEGJ1mKqxB"
         },
         {
           "name": "delegation_program",
@@ -593,38 +593,38 @@
             "program": {
               "kind": "const",
               "value": [
-                133,
-                107,
-                223,
-                128,
-                103,
-                80,
-                95,
-                161,
-                71,
-                61,
-                184,
+                126,
                 163,
-                205,
-                110,
-                231,
-                112,
-                253,
-                116,
-                112,
-                38,
-                84,
-                130,
-                185,
-                232,
-                8,
-                114,
-                7,
-                146,
-                183,
-                24,
+                145,
+                136,
                 61,
-                114
+                91,
+                123,
+                42,
+                193,
+                243,
+                196,
+                48,
+                8,
+                138,
+                158,
+                106,
+                79,
+                100,
+                97,
+                18,
+                155,
+                139,
+                167,
+                191,
+                66,
+                225,
+                114,
+                159,
+                144,
+                7,
+                165,
+                144
               ]
             }
           }
@@ -750,38 +750,38 @@
             "program": {
               "kind": "const",
               "value": [
-                133,
-                107,
-                223,
-                128,
-                103,
-                80,
-                95,
-                161,
-                71,
-                61,
-                184,
+                126,
                 163,
-                205,
-                110,
-                231,
-                112,
-                253,
-                116,
-                112,
-                38,
-                84,
-                130,
-                185,
-                232,
-                8,
-                114,
-                7,
-                146,
-                183,
-                24,
+                145,
+                136,
                 61,
-                114
+                91,
+                123,
+                42,
+                193,
+                243,
+                196,
+                48,
+                8,
+                138,
+                158,
+                106,
+                79,
+                100,
+                97,
+                18,
+                155,
+                139,
+                167,
+                191,
+                66,
+                225,
+                114,
+                159,
+                144,
+                7,
+                165,
+                144
               ]
             }
           }
@@ -883,7 +883,7 @@
         },
         {
           "name": "owner_program",
-          "address": "9ypdPAJuErLwwxM4StV4bKrpkqVxqyHGNbERxxeZG2CR"
+          "address": "9XM2nKvwWNDwc6SDqLjcTiNhrjMtQSeLieoEGJ1mKqxB"
         },
         {
           "name": "delegation_program",
@@ -1130,7 +1130,7 @@
         {
           "name": "vrf_program_identity",
           "signer": true,
-          "address": "Fh2D8enJ5RBM3BLb53PajZbFcmUpLxgz5Mh6v1NtabZL"
+          "address": "DxQutH3kMWaWX6ZEncJME6atheQ27ymwxLdeRv9eJw1q"
         },
         {
           "name": "table",
@@ -1167,6 +1167,62 @@
               32
             ]
           }
+        }
+      ]
+    },
+    {
+      "name": "open_slab",
+      "docs": [
+        "Opens a picked slab: its contents move from the seal to the table.",
+        "Permissionless, but never in the slot of a pick: whoever picks a slab",
+        "cannot see what it holds inside the transaction that picked it, so they",
+        "cannot keep the pick only if they like it. Opening an open slab is a",
+        "no-op."
+      ],
+      "discriminator": [
+        71,
+        194,
+        66,
+        72,
+        209,
+        213,
+        143,
+        93
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "signer": true
+        },
+        {
+          "name": "table",
+          "writable": true
+        },
+        {
+          "name": "seal",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  101,
+                  97,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "table"
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "card",
+          "type": "u8"
         }
       ]
     },
@@ -1270,7 +1326,8 @@
     {
       "name": "pick",
       "docs": [
-        "The seat on the clock takes a card. A slab opens the moment it is picked."
+        "The seat on the clock takes a card. A slab stays sealed until a later",
+        "slot: see `open_slab`."
       ],
       "discriminator": [
         245,
@@ -1465,6 +1522,10 @@
     },
     {
       "name": "process_undelegation",
+      "docs": [
+        "The delegation program hands an account back to Solana and calls this",
+        "to re-create it at its PDA with the committed data."
+      ],
       "discriminator": [
         196,
         28,
@@ -1612,6 +1673,50 @@
         {
           "name": "instructions_sysvar",
           "address": "Sysvar1nstructions1111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "refund_stuck",
+      "docs": [
+        "Refunds every seat of a table that filled but was never dealt (the seed",
+        "never came, or the deal kept failing) once it has waited `STUCK_SLOTS`",
+        "rollup blocks since the eighth seat. Permissionless.",
+        "remaining_accounts: each seated player's USDC account, in seat order."
+      ],
+      "discriminator": [
+        225,
+        137,
+        94,
+        251,
+        252,
+        138,
+        99,
+        88
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "signer": true
+        },
+        {
+          "name": "house",
+          "relations": [
+            "table"
+          ]
+        },
+        {
+          "name": "table",
+          "writable": true
+        },
+        {
+          "name": "table_usdc",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
         }
       ],
       "args": []
@@ -2152,6 +2257,19 @@
         225,
         198
       ]
+    },
+    {
+      "name": "SlabOpened",
+      "discriminator": [
+        203,
+        10,
+        87,
+        20,
+        242,
+        161,
+        127,
+        163
+      ]
     }
   ],
   "errors": [
@@ -2279,6 +2397,16 @@
       "code": 6024,
       "name": "TooEarly",
       "msg": "Too early to cancel"
+    },
+    {
+      "code": 6025,
+      "name": "SlabNotOpen",
+      "msg": "This slab hasn't been opened yet"
+    },
+    {
+      "code": 6026,
+      "name": "RevealTooSoon",
+      "msg": "A slab opens from the slot after its pick"
     }
   ],
   "types": [
@@ -2720,6 +2848,42 @@
           {
             "name": "player",
             "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SlabOpened",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "table",
+            "type": "pubkey"
+          },
+          {
+            "name": "id",
+            "type": "u64"
+          },
+          {
+            "name": "card",
+            "type": "u8"
+          },
+          {
+            "name": "slot",
+            "type": "u8"
+          },
+          {
+            "name": "tier",
+            "type": "u8"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "value",
+            "type": "u64"
           }
         ]
       }

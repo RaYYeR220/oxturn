@@ -37,13 +37,13 @@ In every break, someone sees the pack before you do. In Oxturn nobody does. The 
 From the end-to-end run on devnet ([`results/e2e-latest.json`](results/e2e-latest.json)) and a guest's night through the House service ([`results/smoke-house-latest.json`](results/smoke-house-latest.json)):
 
 <!-- numbers:night -->
-- Seat paid by a MagicBlock private payment: confirmed on Solana in a median 1233 ms, in the player's private rollup balance 1523 ms later, seat taken in 463 ms.
+- Seat paid by a MagicBlock private payment: confirmed on Solana in a median 878 ms, in the player's private rollup balance 1521 ms later, seat taken in 450 ms.
 - Platform fee: $4.00 to the fee vault for one 8-seat table (2.5% of each seat).
-- Eighth seat → VRF seed inside the enclave: already in by the time the table read back; pack dealt in 792 ms.
-- A pick confirms in a median 449 ms (24 picks, 10 s clock, zero fees).
-- A seat that ran out of time was picked for by the table's Hydra referee crank within 192 rollup blocks of its deadline; the House's own timed-out pick was refused (inside the grace period).
-- Whole night, guest's view (smoke run): 122.9 s from seat to closed; the closed table was readable on Solana 1584 ms after close.
-- Re-derived from the published seed: cards ✓, seat order ✓, salt ✓, commitment ✓; 9/9 attacks refused.
+- Eighth seat → VRF seed inside the enclave: already in by the time the table read back; pack dealt in 1003 ms.
+- A pick confirms in a median 450 ms (24 picks, 10 s clock, zero fees).
+- A seat that ran out of time was picked for by the table's Hydra referee crank within 194 rollup blocks of its deadline; the House's own timed-out pick was refused (inside the grace period).
+- Whole night, guest's view (smoke run): 174.4 s from seat to closed.
+- Re-derived from the published seed: cards ✓, seat order ✓, salt ✓, commitment ✓; 11/11 attacks refused.
 <!-- /numbers:night -->
 
 What a seat is worth, by how you pick (pre-registered, 20,000 nights, [`results/eval-draft.md`](results/eval-draft.md)):
@@ -80,18 +80,25 @@ The program is written in Pinocchio: no framework, every account check spelled o
 
 | | Anchor reference | Pinocchio (deployed) |
 |---|---|---|
-| Binary | 569,136 bytes | 122,464 bytes |
-| Rent to deploy | 1.467 SOL | 0.316 SOL |
-| `take_seat` (8th seat, VRF request) | 35,982 CU | 8,242 CU |
-| `deal` (oracle prices, pack draw, commitment) | 98,583 CU | 65,783 CU |
-| `pick` | 19,414 CU | 2,585 CU |
-| `referee` (Hydra crank) | 20,641 CU | 4,024 CU |
-| `deliver` | 26,944 CU | 3,675 CU |
-| `close_night` (commit + undelegate) | 38,523 CU | 3,258 CU |
+| Binary | 578,712 bytes | 126,728 bytes |
+| Rent to deploy | 1.49 SOL | 0.327 SOL |
+| `take_seat` (8th seat, VRF request) | 37,757 CU | 9,981 CU |
+| `deal` (oracle prices, pack draw, commitment) | 122,118 CU | 91,981 CU |
+| `pick` | 19,397 CU | 2,464 CU |
+| `open_slab` | 19,334 CU | 2,185 CU |
+| `referee` (Hydra crank, makes a timed-out pick) | 21,525 CU | 5,966 CU |
+| `deliver` | 30,157–34,660 CU | 6,817–15,817 CU |
+| `close_night` (commit + undelegate) | 38,521 CU | 3,261 CU |
 
-CU measured in LiteSVM with the MagicBlock programs' own work excluded (`post_seal` in the rollup: 56,077 → 22,869 CU).
+CU measured in LiteSVM by `tests/parity`, with the MagicBlock programs' own work excluded.
 
-The parity run makes 417 comparisons. Six differ, all expected: in five failing calls the Anchor build creates accounts before it rejects the arguments (both builds fail with the same error and nothing persists), and the `Dealt` event's commitment hashes the table address, which depends on the program id. One change is deliberate: `delegate_table` now refuses a table id that was never opened (in the Anchor build anyone could delegate the next id and block `open_table`).
+The parity run makes 551 comparisons. Seven differ, all expected: in six failing calls the Anchor build creates accounts before it rejects the arguments (both builds fail with the same error and nothing persists), and the `Dealt` event's commitment hashes the table address, which depends on the program id. One change is deliberate: `delegate_table` refuses a table id that was never opened (in the Anchor build anyone could delegate the next id and block `open_table`).
+
+## Found in our own review
+
+Before the mainnet deploy we had the program reviewed adversarially, and the review found a real hole. Picking a slab used to copy its contents into the public table inside the same instruction. The seat on the clock could therefore pick a slab and add an instruction that fails unless the slab is the Chase — a trailing `deliver` naming the wrong token was enough, no extra program needed — so the whole transaction reverted, the pick was undone and the clock kept running. A few tries and you always draft the Chase.
+
+The fix is a two-step reveal: a picked slab opens only in a later rollup block than the latest pick (the table's referee crank opens it on its next tick, the picker's app asks right away, anyone can call `open_slab`), and `deliver` refuses an unopened slab. The end-to-end run now tries both attacks: opening a slab in the block of its pick (refused, `RevealTooSoon`) and delivering an unopened slab (refused, `SlabNotOpen`). The same review also led to a refund path for a night stuck after the eighth seat (`refund_stuck`), seat money moving only through the table's canonical token account, and a catalogue that refuses duplicate tokens.
 
 ## Verify it yourself
 
@@ -129,7 +136,7 @@ Off-chain: apps/web (Next.js) · apps/house (relayer/fee payer, keeper, table sc
 
 | Path | What |
 |---|---|
-| `programs/oxturn` | The on-chain program, in Pinocchio (Rust, no framework): 122 KB. `pack.rs` is the pure draw shared with the SDK; 32 unit tests. |
+| `programs/oxturn` | The on-chain program, in Pinocchio (Rust, no framework): 127 KB. `pack.rs` is the pure draw shared with the SDK; 34 unit tests. |
 | `programs/oxturn-anchor` | The same program in Anchor, kept as the reference the Pinocchio build is checked against (same IDL, discriminators, layouts, errors). |
 | `tests/parity` | Differential harness: runs both builds side by side in LiteSVM and compares results, account bytes, events and CPI bytes. |
 | `packages/sdk` | TypeScript client: instructions, reads, the private seat payment, the pack draw (byte-identical to the program's), `verifyNight`. |
@@ -143,7 +150,7 @@ Off-chain: apps/web (Next.js) · apps/house (relayer/fee payer, keeper, table sc
 
 ```bash
 npm install
-cargo test --manifest-path programs/oxturn/Cargo.toml      # program unit tests (32)
+cargo test --manifest-path programs/oxturn/Cargo.toml      # program unit tests (34)
 bash tests/parity/fetch-fixtures.sh && (cd tests/parity && cargo run --release)   # Pinocchio vs Anchor, side by side
 node --import tsx --test packages/sdk/test/pack.test.ts    # SDK draw tests
 npx tsx scripts/eval.ts                                    # the 20,000-night eval (~7 s)
@@ -173,8 +180,8 @@ Builds: `cargo build-sbf --arch v3` — devnet and mainnet accept SBPF v3 progra
 
 | | Devnet |
 |---|---|
-| Program | `9ypdPAJuErLwwxM4StV4bKrpkqVxqyHGNbERxxeZG2CR` |
-| House (PDA) | `2MZDZRrR8s5WaDZnJsTAvmAuCZVa222wygLDRGeyn8Qt` |
+| Program | `9XM2nKvwWNDwc6SDqLjcTiNhrjMtQSeLieoEGJ1mKqxB` |
+| House (PDA) | `8ZnooxHPCF6HCYN5YPvdHD4etcoCrZFJgQdDJNTDZMcF` |
 | House authority / fee payer | `MxkbjWpF3RRrk1yaAUjwqCLQpGz8ewTJu65WnWsnJt6` |
 | Fee vault (USDC token account) | `FTZ8jm1edvD6z7fLszMiQUeCDN1KAfTVZAhqMzY87Zw5` |
 | Private rollup validator | `MTEWGuqxUpYZGFJQcp8tLN7x5v9BSeoFHYWQQ3n3xzo` |

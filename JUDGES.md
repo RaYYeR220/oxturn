@@ -26,7 +26,7 @@ No wallet, no install, no faucet. Your browser gets a guest key and $100 of test
 
 ## 3. Addresses for the on-chain check
 
-- Program: `9ypdPAJuErLwwxM4StV4bKrpkqVxqyHGNbERxxeZG2CR` — delegations, VRF requests, private payments (each seat payment carries a `chip_in` instruction of this program).
+- Program: `9XM2nKvwWNDwc6SDqLjcTiNhrjMtQSeLieoEGJ1mKqxB` — delegations, VRF requests, private payments (each seat payment carries a `chip_in` instruction of this program).
 - Relayer / fee payer: `MxkbjWpF3RRrk1yaAUjwqCLQpGz8ewTJu65WnWsnJt6` — co-signs every seat's private payment and every withdrawal.
 - Fee vault (`platformFeeAccount`, USDC token account): `FTZ8jm1edvD6z7fLszMiQUeCDN1KAfTVZAhqMzY87Zw5` — every seat pays 2.5% into it.
 

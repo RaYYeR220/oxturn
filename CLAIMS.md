@@ -12,12 +12,13 @@ Tiers: **REPRODUCIBLE** (re-run a script in this repo) · **VERIFIED-LIVE** (a l
 | The commitment to the pack is posted to Solana during the draft and matches the pack after the night | REPRODUCIBLE | `verifyNight` check "the seal posted at the deal matches the pack" | `npx tsx packages/cli/src/main.ts verify <id>` |
 | Every card of a closed night re-derives from the published seed and the posted prices | REPRODUCIBLE | `packages/sdk/src/pack.ts` = `programs/oxturn/src/pack.rs`, byte-identical over 2,001 seeds | `node --import tsx --test packages/sdk/test/pack.test.ts`, CLI `verify` |
 | A Hydra crank owned by the table makes timed-out picks; a direct call is refused | VERIFIED-LIVE | `arm_referee` tx, `referee` refusal in [results/e2e-latest.json](results/e2e-latest.json) | `scripts/e2e.ts` |
-| The deployed Pinocchio program behaves like its Anchor reference: same results, account bytes, events and CPIs over 417 comparisons (6 expected differences, documented) | REPRODUCIBLE | README § The program | `bash tests/parity/fetch-fixtures.sh && (cd tests/parity && cargo run --release)` |
-| The program is 122,464 bytes (0.316 SOL rent) and uses 2–11× fewer CU than the Anchor reference | REPRODUCIBLE | README § The program | `cargo build-sbf --arch v3`, the parity run prints CU |
+| The deployed Pinocchio program behaves like its Anchor reference: same results, account bytes, events and CPIs over 551 comparisons (7 expected differences, documented) | REPRODUCIBLE | README § The program | `bash tests/parity/fetch-fixtures.sh && (cd tests/parity && cargo run --release)` |
+| The program is 126,728 bytes (0.327 SOL rent) and uses 1.3–12× fewer CU than the Anchor reference | REPRODUCIBLE | README § The program | `cargo build-sbf --arch v3`, the parity run prints CU |
 | Picks confirm in ~450 ms with no fees | REPRODUCIBLE | [results/e2e-latest.json](results/e2e-latest.json) `picks[].ms` | `scripts/e2e.ts` |
 | Players own what they draft (private balance, withdrawable to Solana) | VERIFIED-LIVE | `deliver` txs; holdings in [results/smoke-house-latest.json](results/smoke-house-latest.json); Collection page withdraw | app `/collection` |
 | Reading the slabs returns $21.73 on a $20 seat, $7.00 more than greedy | MODELED | [results/eval-draft.md](results/eval-draft.md) (pre-registered) | `npx tsx scripts/eval.ts` |
-| Every attack in the e2e run was refused (9/9) | REPRODUCIBLE | [results/e2e-latest.json](results/e2e-latest.json) `refusals` | `scripts/e2e.ts` |
+| A slab can't be opened in the block of its pick, so a pick can't be undone after a peek | REPRODUCIBLE | e2e refusals "open a slab in the pick's own slot" (`RevealTooSoon`) and "deliver an unopened slab" (`SlabNotOpen`) | `scripts/e2e.ts` |
+| Every attack in the e2e run was refused (11/11) | REPRODUCIBLE | [results/e2e-latest.json](results/e2e-latest.json) `refusals` | `scripts/e2e.ts` |
 
 ## NOT-CLAIMED
 

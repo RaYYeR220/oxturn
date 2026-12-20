@@ -52,4 +52,8 @@ pub enum OxturnError {
     NotDelivered,
     #[msg("Too early to cancel")]
     TooEarly,
+    #[msg("This slab hasn't been opened yet")]
+    SlabNotOpen,
+    #[msg("A slab opens from the slot after its pick")]
+    RevealTooSoon,
 }

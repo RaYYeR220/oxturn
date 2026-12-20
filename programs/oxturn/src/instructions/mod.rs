@@ -22,9 +22,9 @@ mod table;
 mod undelegate;
 
 #[cfg(test)]
-pub(crate) use draft::{auto_choice_of, take_card, REFEREE_CRANK_RENT};
+pub(crate) use draft::{auto_choice_of, open_card, referee_ticks, take_card, REFEREE_CRANK_RENT};
 #[cfg(test)]
-pub(crate) use house::PERMISSION_RENT;
+pub(crate) use house::{check_catalogue, PERMISSION_RENT};
 
 /// Instruction discriminators.
 pub mod ix {
@@ -49,6 +49,8 @@ pub mod ix {
     pub const CLOSE_NIGHT: [u8; 8] = [76, 105, 254, 246, 212, 23, 119, 172];
     pub const WITHDRAW_STOCK: [u8; 8] = [42, 142, 30, 190, 242, 139, 98, 106];
     pub const CANCEL_TABLE: [u8; 8] = [242, 161, 251, 74, 29, 143, 155, 203];
+    pub const OPEN_SLAB: [u8; 8] = [71, 194, 66, 72, 209, 213, 143, 93];
+    pub const REFUND_STUCK: [u8; 8] = [225, 137, 94, 251, 252, 138, 99, 88];
     /// Called by the delegation program when an account comes back to Solana.
     pub const PROCESS_UNDELEGATION: [u8; 8] = [196, 28, 41, 206, 48, 37, 51, 167];
 
@@ -86,6 +88,8 @@ pub fn process(program_id: &Address, accounts: &mut [AccountView], data: &[u8]) 
     const CLOSE_NIGHT: u64 = tag(ix::CLOSE_NIGHT);
     const WITHDRAW_STOCK: u64 = tag(ix::WITHDRAW_STOCK);
     const CANCEL_TABLE: u64 = tag(ix::CANCEL_TABLE);
+    const OPEN_SLAB: u64 = tag(ix::OPEN_SLAB);
+    const REFUND_STUCK: u64 = tag(ix::REFUND_STUCK);
     const PROCESS_UNDELEGATION: u64 = tag(ix::PROCESS_UNDELEGATION);
     const EVENT_IX: u64 = tag(ix::EVENT_IX_TAG);
     match u64::from_le_bytes(*head.first_chunk().unwrap()) {
@@ -93,6 +97,7 @@ pub fn process(program_id: &Address, accounts: &mut [AccountView], data: &[u8]) 
         PICK => draft::pick(accounts, args),
         REFEREE => draft::referee(accounts),
         DELIVER => draft::deliver(accounts, args),
+        OPEN_SLAB => draft::open_slab(accounts, args),
         AUTO_PICK => draft::auto_pick(accounts),
         TAKE_SEAT => table::take_seat(accounts, args),
         ON_RIP => table::on_rip(accounts, args),
@@ -103,6 +108,7 @@ pub fn process(program_id: &Address, accounts: &mut [AccountView], data: &[u8]) 
         CHIP_IN => table::chip_in(accounts, args),
         LEAVE_SEAT => table::leave_seat(accounts),
         CANCEL_TABLE => table::cancel_table(accounts),
+        REFUND_STUCK => table::refund_stuck(accounts),
         SEAL_PERMISSION => table::seal_permission(accounts),
         OPEN_TABLE => table::open_table(accounts, args),
         DELEGATE_TABLE => table::delegate_table(accounts, args),

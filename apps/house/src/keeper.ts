@@ -5,7 +5,9 @@
  * the keeper just makes sure none of them waits for someone to click.
  */
 import { PublicKey } from "@solana/web3.js";
-import { CARDS, FALLBACK_GRACE_SLOTS, NONE, STATUS, decodeTable, seatOnClock, type TableView } from "@oxturn/sdk";
+import { CARDS, FALLBACK_GRACE_SLOTS, NONE, STATUS, STUCK_SLOTS, decodeTable, seatOnClock, type TableView } from "@oxturn/sdk";
+
+
 import { base, errorName, house, houseRollup, log, ox, send } from "./context.ts";
 import { autoMade, knowSig, ledger } from "./ledger.ts";
 import { regularOf } from "./roster.ts";
@@ -47,8 +49,11 @@ export async function keeperTick() {
   for (const [id, t] of ledger.tables) {
     if (ledger.final.has(id) || ledger.source.get(id) !== "rollup") continue;
     switch (t.status) {
+      case STATUS.RIPPING:
+        refundIfStuck(id, t);
+        break;
       case STATUS.SHUFFLED:
-        void act(`deal:${id}`, () => dealAndPost(t));
+        if (!refundIfStuck(id, t)) void act(`deal:${id}`, () => dealAndPost(t));
         break;
       case STATUS.DRAFTING:
         drafting(id, t);
@@ -120,6 +125,7 @@ function drafting(id: number, t: TableView) {
   if (meta.posted && t.crank.equals(PublicKey.default) && !busy(`post:${id}`)) {
     void act(`referee:${id}`, () => armReferee(id), { once: true });
   }
+  openSlabs(id, t);
   const seat = seatOnClock(t);
   if (seat === null) return;
   const k = t.picksMade;
@@ -144,8 +150,42 @@ function drafting(id: number, t: TableView) {
   if (reg) scheduleRegularPick(reg, id, k);
 }
 
+/** A sealed card's contents go public in a later block than its pick, so a pick can't be undone after a peek. The referee crank opens them too; whoever is first wins. */
+function openSlabs(id: number, t: TableView) {
+  for (let i = 0; i < CARDS; i++) {
+    const c = t.cards[i];
+    if (c.pickedBy === NONE || !c.sealed || c.revealed) continue;
+    // Only in a block after the latest pick (the program refuses earlier, so a double pick at the turn can't peek either).
+    if (ledger.slot <= Number(t.clockStart)) continue;
+    void act(`open:${id}:${i}`, async () => {
+      const er = await houseRollup.get();
+      const fresh = ledger.tables.get(id) ?? t;
+      if (fresh.cards[i].revealed) return;
+      try {
+        const r = await send(er, [await ox.openSlabIx(house.publicKey, t.address, i)], [house], { label: "open_slab", onSigned: (s) => knowSig(`open:${id}:${i}`, s) });
+        store.timing("openSlabMs", r.ms);
+      } catch (e) {
+        // The referee crank may have opened it first.
+        if (!["RevealTooSoon", "BadCard", "NotPicked"].includes(errorName(e))) throw e;
+      }
+    }, { once: true });
+  }
+}
+
+/** Seats paid but the night can't start (no seed, no deal): refund everyone after the stuck timeout. */
+function refundIfStuck(id: number, t: TableView): boolean {
+  if (ledger.slot <= Number(t.clockStart) + STUCK_SLOTS) return false;
+  void act(`refund:${id}`, async () => {
+    const er = await houseRollup.get();
+    const r = await send(er, [await ox.refundStuckIx(house.publicKey, t)], [house], { label: "refund_stuck", onSigned: (s) => knowSig(`refund:${id}`, s) });
+    log(`table ${id} stuck before the deal: every seat refunded (${r.ms} ms)`);
+  }, { once: true });
+  return true;
+}
+
 function drafted(id: number, t: TableView) {
-  const pending = t.cards.map((c, i) => ({ c, i })).filter(({ c }) => c.pickedBy !== NONE && !c.delivered);
+  openSlabs(id, t);
+  const pending = t.cards.map((c, i) => ({ c, i })).filter(({ c }) => c.pickedBy !== NONE && !c.delivered && !(c.sealed && !c.revealed));
   for (const { i } of pending) {
     void act(`deliver:${id}:${i}`, async () => {
       const er = await houseRollup.get();

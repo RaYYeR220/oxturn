@@ -8,7 +8,7 @@
  *   npx tsx scripts/e2e.ts
  */
 import { Keypair, PublicKey } from "@solana/web3.js";
-import { createAssociatedTokenAccountIdempotentInstruction, createMintToInstruction, createTransferInstruction, getAssociatedTokenAddressSync } from "@solana/spl-token";
+import { TOKEN_PROGRAM_ID, createAssociatedTokenAccountIdempotentInstruction, createMintToInstruction, createTransferInstruction, getAssociatedTokenAddressSync } from "@solana/spl-token";
 import { ensureMagicAtaDestinationIx } from "@magicblock-labs/ephemeral-rollups-sdk";
 import fs from "node:fs";
 import path from "node:path";
@@ -166,6 +166,8 @@ async function main() {
   // ── the draft ──
   const pickLog: { k: number; seat: number; card: number; auto: boolean; ms: number; sig: string; sealed: boolean; tier: number; value: string }[] = [];
   let triedNegatives = false;
+  let triedSlab = false;
+  const slabOpens: { card: number; ms: number; slotsAfterPick: number }[] = [];
   while (t.status === STATUS.DRAFTING) {
     t = (await fetchT(table))!;
     if (t.status !== STATUS.DRAFTING) break;
@@ -208,7 +210,32 @@ async function main() {
         const taken = t.cards.findIndex((c) => c.pickedBy !== NONE);
         await expectFail("pick a card already taken", "CardTaken", async () => sendAndConfirm(wc, [await ox.pickIx(who.publicKey, table, taken)], [who], { label: "taken" }));
       }
+      const isSlab = t.cards[card].sealed && !t.cards[card].revealed;
+      if (isSlab && !triedSlab) {
+        triedSlab = true;
+        // Peek-and-revert: pick a slab and read it inside the same transaction.
+        await expectFail("open a slab in the pick's own slot", "RevealTooSoon", async () =>
+          sendAndConfirm(wc, [await ox.pickIx(who.publicKey, table, card), await ox.openSlabIx(who.publicKey, table, card)], [who], { label: "pick+open" }),
+        );
+        // Delivering right behind the pick, before any tick can open it. Any
+        // token accounts will do: the card is refused before they matter.
+        const pool = ox.poolAddress();
+        const early = await ox.program.methods
+          .deliver(card)
+          .accountsPartial({ payer: who.publicKey, house: ox.house, table, pool, poolAta: ox.ata(pool, ox.mints[0]), playerAta: ox.usdcAta(who.publicKey), tokenProgram: TOKEN_PROGRAM_ID })
+          .instruction();
+        await expectFail("deliver an unopened slab", "SlabNotOpen", async () =>
+          sendAndConfirm(wc, [await ox.pickIx(who.publicKey, table, card), early], [who], { label: "pick+deliver" }),
+        );
+      }
       r = await sendAndConfirm(wc, [await ox.pickIx(who.publicKey, table, card)], [who], { label: `pick ${k}` });
+      if (isSlab) {
+        // From the next slot on, the picker opens it (unless the referee's tick already has).
+        const pickedAt = r.slot ?? (await wc.getSlot());
+        await waitFor("a later slot", async () => (await wc.getSlot()) > pickedAt, 10_000, 25);
+        const o = await sendAndConfirm(wc, [await ox.openSlabIx(who.publicKey, table, card)], [who], { label: `open slab ${card}` });
+        slabOpens.push({ card, ms: o.ms, slotsAfterPick: (o.slot ?? pickedAt) - pickedAt });
+      }
     }
     t = (await fetchT(table))!;
     const c = t.cards[card];
@@ -216,6 +243,9 @@ async function main() {
     log(`pick ${String(k).padStart(2)} seat ${seat} → card ${String(card).padStart(2)} ${c.sealed ? "SLAB" : "face"} ${["C", "R", "CHASE"][c.tier]} ${CATALOGUE[c.slot].symbol} $${(Number(c.value) / 1e6).toFixed(2)} ${auto ? "(auto)" : ""} ${r.ms} ms`);
   }
   results.picks = pickLog;
+  results.slabOpens = slabOpens;
+  t = (await fetchT(table))!;
+  if (t.cards.some((c) => c.sealed && !c.revealed)) throw new Error("a picked slab is still sealed");
 
   // ── deliver, close ──
   await expectFail("close before delivery", "NotDelivered", async () => sendAndConfirm(eh, [await ox.closeNightIx(house.publicKey, table)], [house], { label: "early close" }));

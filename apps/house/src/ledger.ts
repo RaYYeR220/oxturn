@@ -216,11 +216,30 @@ function diff(id: number, prev: TableView, next: TableView) {
         player,
         name: nameOf(player),
         seat,
-        text: `${nameOrShort(player)} ${auto ? "ran out the clock and was auto-picked" : "picked"} ${c.sealed ? "a slab: " : ""}${TIER_NAME[c.tier] ?? "?"} ${sym(c.slot)} worth ${usd(c.value)}`,
+        text:
+          c.sealed && !c.revealed
+            ? `${nameOrShort(player)} ${auto ? "ran out the clock and was auto-picked" : "picked"} a sealed slab; it opens in the next block`
+            : `${nameOrShort(player)} ${auto ? "ran out the clock and was auto-picked" : "picked"} ${c.sealed ? "a slab: " : ""}${TIER_NAME[c.tier] ?? "?"} ${sym(c.slot)} worth ${usd(c.value)}`,
         data: { k, card: i, slot: c.slot, symbol: sym(c.slot), tier: c.tier, tierName: TIER_NAME[c.tier], value: c.value.toString(), amount: c.amount.toString(), wasSealed: c.sealed, auto },
       });
     }
   }
+  // Slabs opened (in a later block than their pick).
+  next.cards.forEach((c, i) => {
+    if (!c.sealed || !c.revealed || prev.cards[i].revealed || c.pickedBy === NONE) return;
+    const player = next.seats[c.pickedBy]?.toBase58();
+    store.emit({
+      kind: "opened",
+      table: id,
+      layer: "rollup",
+      sig: known.get(`open:${id}:${i}`) ?? null,
+      player,
+      name: player ? nameOf(player) : null,
+      seat: c.pickedBy,
+      text: `Slab opened for ${player ? nameOrShort(player) : "?"}: ${TIER_NAME[c.tier] ?? "?"} ${sym(c.slot)} worth ${usd(c.value)}`,
+      data: { card: i, slot: c.slot, symbol: sym(c.slot), tier: c.tier, tierName: TIER_NAME[c.tier], value: c.value.toString(), amount: c.amount.toString() },
+    });
+  });
   // Deliveries.
   if (next.delivered > prev.delivered) {
     next.cards.forEach((c, i) => {

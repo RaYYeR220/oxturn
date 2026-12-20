@@ -273,7 +273,10 @@ pub fn take_seat(accounts: &mut [AccountView], mut args: Args) -> Result {
     writable(player_usdc)?;
     require!(player_tokens.owner == player_key && player_tokens.mint == usdc, OxturnError::BadAccounts);
     writable(table_usdc)?;
-    require!(table_tokens.owner == table_key && table_tokens.mint == usdc, OxturnError::BadAccounts);
+    require!(
+        table_tokens.owner == table_key && table_tokens.mint == usdc && *table_usdc.address() == checks::ata(&table_key, &usdc),
+        OxturnError::BadAccounts
+    );
     writable(oracle_queue)?;
     require!(*oracle_queue.address() == VRF_EPHEMERAL_QUEUE, OxturnError::BadAccounts);
     require!(program_identity.address().as_array() == &PROGRAM_IDENTITY.0, CheckError::ConstraintSeeds);
@@ -296,6 +299,8 @@ pub fn take_seat(accounts: &mut [AccountView], mut args: Args) -> Result {
         let full = t.seats_taken as usize == SEATS;
         if full {
             t.status = status::RIPPING;
+            // Until the deal, the clock times how long the table has waited for it.
+            t.clock_start = now()?.slot;
         }
         (t.id, seat, full)
     };
@@ -334,7 +339,10 @@ pub fn leave_seat(accounts: &mut [AccountView]) -> Result {
     writable(player_usdc)?;
     require!(player_tokens.owner == player_key && player_tokens.mint == usdc, OxturnError::BadAccounts);
     writable(table_usdc)?;
-    require!(table_tokens.owner == table_key && table_tokens.mint == usdc, OxturnError::BadAccounts);
+    require!(
+        table_tokens.owner == table_key && table_tokens.mint == usdc && *table_usdc.address() == checks::ata(&table_key, &usdc),
+        OxturnError::BadAccounts
+    );
 
     let (seat, price, table_house, id_le, bump) = {
         let t = load::<Table>(table)?;
@@ -384,6 +392,20 @@ pub fn on_rip(accounts: &mut [AccountView], mut args: Args) -> Result {
 /// time, anyone else after the table has waited `CANCEL_AFTER_SECS`.
 /// Remaining accounts: each seated player's USDC account, in seat order.
 pub fn cancel_table(accounts: &mut [AccountView]) -> Result {
+    refund_seats(accounts, false)
+}
+
+/// Refunds every seat of a table that filled but was never dealt (the seed
+/// never came, or the deal kept failing) once it has waited `STUCK_SLOTS`
+/// rollup blocks since the eighth seat. Permissionless.
+/// Remaining accounts: each seated player's USDC account, in seat order.
+pub fn refund_stuck(accounts: &mut [AccountView]) -> Result {
+    refund_seats(accounts, true)
+}
+
+/// Pays every seat its price back and cancels the table: an unfilled table
+/// (`cancel_table`), or a full one stuck before its deal (`refund_stuck`).
+fn refund_seats(accounts: &mut [AccountView], stuck: bool) -> Result {
     require!(accounts.len() >= 5, CheckError::AccountNotEnoughKeys);
     let (fixed, rem) = accounts.split_at_mut(5);
     accounts!(fixed, [payer, house, table, table_usdc, token_program]);
@@ -401,13 +423,21 @@ pub fn cancel_table(accounts: &mut [AccountView]) -> Result {
     writable(table)?;
     require!(load::<Table>(table)?.house == house_key, OxturnError::BadAccounts);
     writable(table_usdc)?;
-    require!(table_tokens.owner == table_key && table_tokens.mint == usdc, OxturnError::BadAccounts);
+    require!(
+        table_tokens.owner == table_key && table_tokens.mint == usdc && *table_usdc.address() == checks::ata(&table_key, &usdc),
+        OxturnError::BadAccounts
+    );
 
     let (seats, n, price, table_house, id_le, bump) = {
         let t = load::<Table>(table)?;
-        require!(t.status == status::OPEN, OxturnError::WrongStatus);
-        let is_house = *payer.address() == house_authority;
-        require!(is_house || now()?.unix_timestamp >= t.created_at + CANCEL_AFTER_SECS, OxturnError::TooEarly);
+        if stuck {
+            require!(t.status == status::RIPPING || t.status == status::SHUFFLED, OxturnError::WrongStatus);
+            require!(now()?.slot > t.clock_start + STUCK_SLOTS, OxturnError::TooEarly);
+        } else {
+            require!(t.status == status::OPEN, OxturnError::WrongStatus);
+            let is_house = *payer.address() == house_authority;
+            require!(is_house || now()?.unix_timestamp >= t.created_at + CANCEL_AFTER_SECS, OxturnError::TooEarly);
+        }
         (t.seats, t.seats_taken as usize, t.seat_price, t.house, t.id.to_le_bytes(), [t.bump])
     };
     require!(rem.len() == n, OxturnError::BadAccounts);
@@ -415,6 +445,7 @@ pub fn cancel_table(accounts: &mut [AccountView]) -> Result {
     let signer = [Signer::from(&table_seeds)];
     for (i, info) in rem.iter().enumerate() {
         token_account_of(info, &seats[i], &usdc)?;
+        require!(*info.address() == checks::ata(&seats[i], &usdc), OxturnError::BadAccounts);
         token_transfer(table_usdc, info, table, price, &signer)?;
     }
     load_mut::<Table>(table)?.status = status::CANCELLED;

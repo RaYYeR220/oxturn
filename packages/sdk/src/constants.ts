@@ -25,6 +25,8 @@ export const PLATFORM_FEE_BPS = 250n;
 /** The referee crank wakes this often (rollup blocks); a manual timed-out pick waits this much longer. */
 export const REFEREE_INTERVAL_SLOTS = 50;
 export const FALLBACK_GRACE_SLOTS = 1000;
+/** A full table that isn't dealt this many rollup blocks after its eighth seat can be refunded by anyone. */
+export const STUCK_SLOTS = 60_000;
 
 export const TIER = { COMMON: 0, RARE: 1, CHASE: 2 } as const;
 export const TIER_NAME: Record<number, string> = { 0: "Common", 1: "Rare", 2: "Chase" };

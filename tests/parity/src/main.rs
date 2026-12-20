@@ -381,6 +381,9 @@ fn both(
                 })
                 .collect::<Vec<_>>(),
         );
+        if std::env::var("OUTCOMES").is_ok() && e.name == "new" {
+            println!("  {label}: {o:?}");
+        }
         if std::env::var("LOGS").is_ok() {
             println!("[{}] {label}: {:?}\n  {}", e.name, o, logs.join("\n  "));
         }
@@ -393,11 +396,31 @@ fn both(
     outs[1].clone()
 }
 
+/// The program ids the two builds were compiled with.
+fn anchor_id() -> Pubkey {
+    id_in("programs/oxturn-anchor/src/lib.rs", "declare_id!(\"")
+}
+fn pinocchio_id() -> Pubkey {
+    id_in("programs/oxturn/src/lib.rs", "address!(\"")
+}
+fn id_in(file: &str, marker: &str) -> Pubkey {
+    let src = std::fs::read_to_string(format!("{REPO}/{file}")).unwrap();
+    let at = src.find(marker).unwrap() + marker.len();
+    pk(&src[at..at + src[at..].find('"').unwrap()])
+}
+
+/// Moves both clocks one slot on, keeping the wall-clock time.
+fn next_slot(envs: &mut [Env; 2]) {
+    for e in envs.iter_mut() {
+        let c: Clock = e.svm.get_sysvar();
+        e.clock(c.slot + 1, c.unix_timestamp);
+    }
+}
+
 fn main() {
     let i = ids();
     let w = World::new();
-    let old_id = pk("8HRJpdHjjT5Y6rHCJy2mPjY7BoECZyTF1XMBScbbMXBH");
-    let new_id = pk("9ypdPAJuErLwwxM4StV4bKrpkqVxqyHGNbERxxeZG2CR");
+    let (old_id, new_id) = (anchor_id(), pinocchio_id());
     let mut envs = [
         Env::new("old", old_id, &format!("{REPO}/target/deploy/oxturn_anchor.so"), false),
         Env::new("new", new_id, &format!("{REPO}/target/deploy/oxturn.so"), false),
@@ -422,6 +445,16 @@ fn main() {
     bad_args.extend_from_slice(&bad_cat);
     both(&mut d, &mut envs, "init_house bad catalogue", |e| {
         (vec![e.ix("init_house", &bad_args, vec![ws(&auth), w_(e.house(&w)), w_(e.pool(&w)), r(&i.system)])], auth)
+    }, none);
+    let dup_cat = catalogue_bytes(&w, |k, e| {
+        if k == 6 {
+            e[..32].copy_from_slice(World::new().mints[1].as_ref());
+        }
+    });
+    let mut dup_args = args[..64].to_vec();
+    dup_args.extend_from_slice(&dup_cat);
+    both(&mut d, &mut envs, "init_house lists a token twice", |e| {
+        (vec![e.ix("init_house", &dup_args, vec![ws(&auth), w_(e.house(&w)), w_(e.pool(&w)), r(&i.system)])], auth)
     }, none);
     let auth_before: Vec<u64> = envs.iter().map(|e| e.account(&auth).unwrap().lamports).collect();
     both(&mut d, &mut envs, "init_house", |e| {
@@ -544,7 +577,17 @@ fn main() {
         }
         e.token_account(Env::ata(&auth, &w.usdc), &w.usdc, &auth, 0);
     }
-    let table_keys = |e: &Env| vec![e.table(&World::new(), 0), e.table(&World::new(), 1), e.house(&World::new())];
+    let table_keys = |e: &Env| vec![e.table(&World::new(), 0), e.table(&World::new(), 1), e.table(&World::new(), 2), e.house(&World::new())];
+    let stray = Pubkey::new_from_array([77; 32]);
+    for e in envs.iter_mut() {
+        let t = e.table(&w, 0);
+        e.token_account(stray, &w.usdc, &t, 0);
+    }
+    both(&mut d, &mut envs, "take_seat paying into a table account that isn't its ATA", |e| {
+        let mut ix = take(e, &p0, &e.table(&w, 0));
+        ix[0].accounts[6] = w_(stray);
+        (ix, p0)
+    }, none);
     for (k, p) in w.players.iter().enumerate() {
         let pkey = p.pubkey();
         both(&mut d, &mut envs, &format!("take_seat {k}"), |e| (take(e, &pkey, &e.table(&w, 0)), pkey), table_keys);
@@ -557,6 +600,14 @@ fn main() {
         e.token_account(Env::ata(&p8, &w.usdc), &w.usdc, &p8, 100_000_000);
     }
     both(&mut d, &mut envs, "take_seat when full", |e| (take(e, &p8, &e.table(&w, 0)), p8), none);
+    let refund = |e: &Env, payer: &Pubkey, id: u64, seats: &[Pubkey]| {
+        let t = e.table(&w, id);
+        let mut m = vec![rs(payer), r(&e.house(&w)), w_(t), w_(Env::ata(&t, &w.usdc)), r(&i.token)];
+        m.extend(seats.iter().map(|s| w_(Env::ata(s, &w.usdc))));
+        vec![e.ix("refund_stuck", &[], m)]
+    };
+    let all_seats: Vec<Pubkey> = w.players.iter().map(|p| p.pubkey()).collect();
+    both(&mut d, &mut envs, "refund_stuck right after the eighth seat", |e| (refund(e, &w.players[5].pubkey(), 0, &all_seats), w.players[5].pubkey()), none);
     d.eq("table 0 seated", norm_table(envs[0].data(&t0[0]).unwrap()), norm_table(envs[1].data(&t0[1]).unwrap()));
     d.eq("table 0 usdc", envs[0].token_balance(&Env::ata(&t0[0], &w.usdc)), envs[1].token_balance(&Env::ata(&t0[1], &w.usdc)));
 
@@ -585,6 +636,15 @@ fn main() {
     both(&mut d, &mut envs, "cancel_table stranger too early", |e| (cancel(e, &p5, &seated), p5), none);
     both(&mut d, &mut envs, "cancel_table wrong count", |e| (cancel(e, &auth, &seated[..1]), auth), none);
     both(&mut d, &mut envs, "cancel_table wrong order", |e| (cancel(e, &auth, &[seated[1], seated[0]]), auth), none);
+    let stray_seat = Pubkey::new_from_array([78; 32]);
+    for e in envs.iter_mut() {
+        e.token_account(stray_seat, &w.usdc, &seated[0], 0);
+    }
+    both(&mut d, &mut envs, "cancel_table refunding to an account that isn't the seat's ATA", |e| {
+        let mut ix = cancel(e, &auth, &seated);
+        ix[0].accounts[5] = w_(stray_seat);
+        (ix, auth)
+    }, none);
     for e in envs.iter_mut() {
         e.clock(1_100, T0 + 1_800);
     }
@@ -643,6 +703,21 @@ fn main() {
         vec![e.ix("deal", &[], m)]
     };
     both(&mut d, &mut envs, "deal wrong feed", |e| (deal(e, Some((2, w.feeds[3]))), auth), none);
+    let stray_house = Pubkey::new_from_array([79; 32]);
+    for e in envs.iter_mut() {
+        e.token_account(stray_house, &w.usdc, &auth, 0);
+    }
+    both(&mut d, &mut envs, "deal paying the House into an account that isn't its ATA", |e| {
+        let mut ix = deal(e, None);
+        ix[0].accounts[6] = w_(stray_house);
+        (ix, auth)
+    }, none);
+    let stray_stock = Pubkey::new_from_array([80; 32]);
+    for e in envs.iter_mut() {
+        let pool = e.pool(&w);
+        e.token_account(stray_stock, &w.mints[0], &pool, 10u64.pow(18));
+    }
+    both(&mut d, &mut envs, "deal counting stock outside the pool's ATA", |e| (deal(e, Some((10, stray_stock))), auth), none);
     both(&mut d, &mut envs, "deal pool account elsewhere", |e| (deal(e, Some((14, Pubkey::new_from_array([9; 32])))), auth), none);
     both(&mut d, &mut envs, "deal", |e| (deal(e, None), auth), table_keys);
     d.eq("table 0 dealt", norm_table(envs[0].data(&t0[0]).unwrap()), norm_table(envs[1].data(&t0[1]).unwrap()));
@@ -707,66 +782,12 @@ fn main() {
         let t = e.table(&w, 0);
         vec![e.ix("auto_pick", &[], vec![rs(&auth), w_(t), r(&e.seal(&t))])]
     };
-    let mut k = 0;
-    loop {
-        let (order, picks, deadline, seats, cards, status) = state(&envs[1]);
-        d.eq(&format!("pick {k} state"), state(&envs[0]).1, picks);
-        if status != 3 {
-            break;
-        }
-        let round = picks as usize / 8;
-        let pos = picks as usize % 8;
-        let seat = order[if round % 2 == 0 { pos } else { 7 - pos }] as usize;
-        let who = keypair_of(&seats[seat]);
-        let open: Vec<usize> = (0..24).filter(|&c| cards[c].2 == 255).collect();
-        let slab = open.iter().copied().find(|&c| cards[c].0 && !cards[c].1);
-        let face = open.iter().copied().filter(|&c| !(cards[c].0 && !cards[c].1)).max_by_key(|&c| cards[c].3);
-        let choice = if seat % 2 == 0 { slab.or(face) } else { face.or(slab) }.unwrap() as u8;
-        if k == 0 {
-            let other = w.players.iter().map(|p| p.pubkey()).find(|p| *p != who).unwrap();
-            both(&mut d, &mut envs, "pick out of turn", |e| (pick(e, &other, 0), other), none);
-            both(&mut d, &mut envs, "auto_pick while the clock runs", |e| (auto(e), auth), none);
-            both(&mut d, &mut envs, "pick no such card", |e| (pick(e, &who, 24), who), none);
-        }
-        if k == 1 {
-            let taken = (0..24).find(|&c| cards[c].2 != 255).unwrap() as u8;
-            both(&mut d, &mut envs, "pick a taken card", |e| (pick(e, &who, taken), who), none);
-        }
-        if k == 5 {
-            for e in envs.iter_mut() {
-                let s = deadline + 1;
-                e.clock(s, now + 10);
-            }
-            both(&mut d, &mut envs, "auto_pick inside the referee grace", |e| (auto(e), auth), none);
-            both(&mut d, &mut envs, "referee pick", |e| (referee(e, true), w.payer.pubkey()), table_keys);
-        } else if k == 11 {
-            for e in envs.iter_mut() {
-                let s = deadline + 1_001;
-                e.clock(s, now + 20);
-            }
-            both(&mut d, &mut envs, "auto_pick after the grace", |e| (auto(e), auth), table_keys);
-        } else {
-            both(&mut d, &mut envs, &format!("pick {k}"), |e| (pick(e, &who, choice), who), table_keys);
-        }
-        k += 1;
-        if k > 30 {
-            break;
-        }
-    }
-    d.eq("table 0 drafted", norm_table(envs[0].data(&t0[0]).unwrap()), norm_table(envs[1].data(&t0[1]).unwrap()));
-
-    // ── deliver, close ──
-    let close = |e: &Env| {
-        let t = e.table(&w, 0);
-        vec![e.ix("close_night", &[], vec![ws(&auth), w_(t), r(&e.seal(&t)), r(&i.magic), w_(i.magic_ctx)])]
-    };
-    both(&mut d, &mut envs, "close_night before delivery", |e| (close(e), auth), none);
     let deliver = |e: &Env, card: usize, wrong_owner: bool| {
         let t = e.table(&w, 0);
         let td = e.data(&t).unwrap();
         let c = &td[8 + 341 + 23 * card..8 + 341 + 23 * (card + 1)];
         let mint = w.mints[(c[0] as usize).min(9)];
-        let seat = c[4] as usize;
+        let seat = (c[4] as usize).min(7);
         let mut owner = Pubkey::new_from_array(td[8 + 59 + 32 * seat..8 + 91 + 32 * seat].try_into().unwrap());
         if wrong_owner {
             owner = w.payer.pubkey();
@@ -785,7 +806,139 @@ fn main() {
             }
         }
     }
+    let open_slab = |e: &Env, card: u8| {
+        let t = e.table(&w, 0);
+        vec![e.ix("open_slab", &[card], vec![rs(&auth), w_(t), r(&e.seal(&t))])]
+    };
+    let card_of = |e: &Env, card: usize| -> [u8; 23] {
+        let td = e.data(&e.table(&w, 0)).unwrap();
+        td[8 + 341 + 23 * card..8 + 341 + 23 * (card + 1)].try_into().unwrap()
+    };
+    let mut first_slab = true;
+    let mut slabs_picked = 0;
+    let mut k = 0;
+    loop {
+        let (order, picks, deadline, seats, cards, status) = state(&envs[1]);
+        d.eq(&format!("pick {k} state"), state(&envs[0]).1, picks);
+        if status != 3 {
+            break;
+        }
+        let round = picks as usize / 8;
+        let pos = picks as usize % 8;
+        let seat = order[if round % 2 == 0 { pos } else { 7 - pos }] as usize;
+        let who = keypair_of(&seats[seat]);
+        let open: Vec<usize> = (0..24).filter(|&c| cards[c].2 == 255).collect();
+        let slab = open.iter().copied().find(|&c| cards[c].0 && !cards[c].1);
+        let face = open.iter().copied().filter(|&c| !(cards[c].0 && !cards[c].1)).max_by_key(|&c| cards[c].3);
+        let choice = if seat % 2 == 0 { slab.or(face) } else { face.or(slab) }.unwrap() as u8;
+        let is_slab = cards[choice as usize].0 && !cards[choice as usize].1;
+        if k == 0 {
+            both(&mut d, &mut envs, "open_slab on a card nobody picked", |e| (open_slab(e, choice), auth), none);
+            let other = w.players.iter().map(|p| p.pubkey()).find(|p| *p != who).unwrap();
+            both(&mut d, &mut envs, "pick out of turn", |e| (pick(e, &other, 0), other), none);
+            both(&mut d, &mut envs, "auto_pick while the clock runs", |e| (auto(e), auth), none);
+            both(&mut d, &mut envs, "pick no such card", |e| (pick(e, &who, 24), who), none);
+        }
+        if k == 1 {
+            let taken = (0..24).find(|&c| cards[c].2 != 255).unwrap() as u8;
+            both(&mut d, &mut envs, "pick a taken card", |e| (pick(e, &who, taken), who), none);
+            if !(cards[taken as usize].0) {
+                both(&mut d, &mut envs, "open_slab on a face-up card", |e| (open_slab(e, taken), auth), none);
+            }
+        }
+        if is_slab && first_slab && k != 5 && k != 11 {
+            // Peek-and-revert: pick a slab and read it in the same transaction.
+            both(&mut d, &mut envs, "pick a slab and open it in one transaction", |e| {
+                let mut v = pick(e, &who, choice);
+                v.extend(open_slab(e, choice));
+                (v, who)
+            }, table_keys);
+        }
+        if k == 5 {
+            for e in envs.iter_mut() {
+                let s = deadline + 1;
+                e.clock(s, now + 10);
+            }
+            both(&mut d, &mut envs, "auto_pick inside the referee grace", |e| (auto(e), auth), none);
+            both(&mut d, &mut envs, "referee pick", |e| (referee(e, true), w.payer.pubkey()), table_keys);
+        } else if k == 11 {
+            for e in envs.iter_mut() {
+                let s = deadline + 1_001;
+                e.clock(s, now + 20);
+            }
+            both(&mut d, &mut envs, "auto_pick after the grace", |e| (auto(e), auth), table_keys);
+        } else {
+            both(&mut d, &mut envs, &format!("pick {k}"), |e| (pick(e, &who, choice), who), table_keys);
+            if is_slab {
+                slabs_picked += 1;
+                for e in envs.iter() {
+                    let c = card_of(e, choice as usize);
+                    let blank = c[0] == 255 && c[1] == 255 && c[3] == 0 && c[7..23].iter().all(|&b| b == 0);
+                    d.check(&format!("{} pick {k}: the slab stays blank", e.name), blank);
+                }
+                if first_slab {
+                    first_slab = false;
+                    both(&mut d, &mut envs, "open_slab in the pick's own slot", |e| (open_slab(e, choice), auth), none);
+                    both(&mut d, &mut envs, "deliver an unopened slab", |e| (deliver(e, choice as usize, false), auth), none);
+                    next_slot(&mut envs);
+                    both(&mut d, &mut envs, "open_slab", |e| (open_slab(e, choice), auth), table_keys);
+                    both(&mut d, &mut envs, "open_slab twice", |e| (open_slab(e, choice), auth), table_keys);
+                    for e in envs.iter() {
+                        d.check(&format!("{} slab opened", e.name), card_of(e, choice as usize)[3] == 1);
+                    }
+                } else if k > 5 && slabs_picked % 2 == 0 {
+                    next_slot(&mut envs);
+                    both(&mut d, &mut envs, &format!("open_slab {k}"), |e| (open_slab(e, choice), auth), table_keys);
+                }
+            }
+        }
+        if k == 5 {
+            // The referee's tick opened every slab picked before it.
+            for e in envs.iter() {
+                let pending = (0..24).filter(|&c| {
+                    let b = card_of(e, c);
+                    b[4] != 255 && b[2] == 1 && b[3] == 0 && b[5] as usize != k
+                });
+                d.check(&format!("{} referee opened earlier slabs", e.name), pending.count() == 0);
+            }
+        }
+        k += 1;
+        if k > 30 {
+            break;
+        }
+    }
+    // After the draft, the crank's next tick opens whatever is still sealed.
+    next_slot(&mut envs);
+    both(&mut d, &mut envs, "referee opens the last slabs", |e| (referee(e, true), w.payer.pubkey()), table_keys);
+    for e in envs.iter() {
+        let sealed = (0..24).filter(|&c| {
+            let b = card_of(e, c);
+            b[2] == 1 && b[3] == 0
+        });
+        d.check(&format!("{} every slab open after the draft", e.name), sealed.count() == 0);
+    }
+    d.eq("table 0 drafted", norm_table(envs[0].data(&t0[0]).unwrap()), norm_table(envs[1].data(&t0[1]).unwrap()));
+
+    // ── deliver, close ──
+    let close = |e: &Env| {
+        let t = e.table(&w, 0);
+        vec![e.ix("close_night", &[], vec![ws(&auth), w_(t), r(&e.seal(&t)), r(&i.magic), w_(i.magic_ctx)])]
+    };
+    both(&mut d, &mut envs, "close_night before delivery", |e| (close(e), auth), none);
     both(&mut d, &mut envs, "deliver to the wrong seat", |e| (deliver(e, 0, true), auth), none);
+    let stray_prize = Pubkey::new_from_array([81; 32]);
+    for e in envs.iter_mut() {
+        let c = card_of(e, 0);
+        let td = e.data(&e.table(&w, 0)).unwrap();
+        let seat = c[4] as usize;
+        let owner = Pubkey::new_from_array(td[8 + 59 + 32 * seat..8 + 91 + 32 * seat].try_into().unwrap());
+        e.token_account(stray_prize, &w.mints[c[0] as usize], &owner, 0);
+    }
+    both(&mut d, &mut envs, "deliver to an account of the seat that isn't its ATA", |e| {
+        let mut ix = deliver(e, 0, false);
+        ix[0].accounts[5] = w_(stray_prize);
+        (ix, auth)
+    }, none);
     both(&mut d, &mut envs, "deliver no such card", |e| (vec![e.ix("deliver", &[24], deliver(e, 0, false)[0].accounts.clone())], auth), none);
     for card in 0..24 {
         both(&mut d, &mut envs, &format!("deliver {card}"), |e| (deliver(e, card, false), auth), none);
@@ -811,6 +964,11 @@ fn main() {
     both(&mut d, &mut envs, "withdraw_stock stranger", |e| (withdraw(e, &stranger, 0, 1), stranger), none);
     both(&mut d, &mut envs, "withdraw_stock bad slot", |e| (withdraw(e, &auth, 10, 1), auth), none);
     both(&mut d, &mut envs, "withdraw_stock too much", |e| (withdraw(e, &auth, 0, 10u64.pow(18)), auth), none);
+    both(&mut d, &mut envs, "withdraw_stock from a pool account that isn't its ATA", |e| {
+        let mut ix = withdraw(e, &auth, 0, 1);
+        ix[0].accounts[3] = w_(stray_stock);
+        (ix, auth)
+    }, none);
     both(&mut d, &mut envs, "withdraw_stock", |e| (withdraw(e, &auth, 0, 10u64.pow(17)), auth), none);
     d.eq("authority withdrew", envs[0].token_balance(&Env::ata(&auth, &w.mints[0])), envs[1].token_balance(&Env::ata(&auth, &w.mints[0])));
 
@@ -837,6 +995,13 @@ fn main() {
     }
     let pay = w.payer.pubkey();
     both(&mut d, &mut envs, "process_undelegation unsigned buffer", |e| (undelegate(e, 7, false, &pay), pay), none);
+    both(&mut d, &mut envs, "process_undelegation with seeds of another account", |e| {
+        let mut ix = undelegate(e, 8, true, &pay);
+        let t7 = e.table(&w, 7);
+        ix[0].accounts[0] = w_(t7);
+        ix[0].accounts[1] = rs(&pda(&[b"undelegate-buffer", t7.as_ref()], &i.dlp).0);
+        (ix, pay)
+    }, none);
     both(&mut d, &mut envs, "process_undelegation", |e| (undelegate(e, 7, true, &pay), pay), none);
     let t7: Vec<Option<Account>> = envs.iter().map(|e| e.account(&e.table(&w, 7))).collect();
     d.eq("undelegated table data", t7[0].as_ref().map(|a| a.data.clone()), t7[1].as_ref().map(|a| a.data.clone()));
@@ -847,6 +1012,50 @@ fn main() {
     both(&mut d, &mut envs, "unknown instruction", |e| (vec![Instruction { program_id: e.pid, accounts: vec![], data: vec![1, 2, 3, 4, 5, 6, 7, 8] }], auth), none);
     both(&mut d, &mut envs, "short data", |e| (vec![Instruction { program_id: e.pid, accounts: vec![], data: vec![1, 2] }], auth), none);
     both(&mut d, &mut envs, "missing accounts", |e| (vec![e.ix("pick", &[0], vec![rs(&auth)])], auth), none);
+
+    // ── refund_stuck: a full table whose seed never comes ──
+    both(&mut d, &mut envs, "open_table 2", |e| {
+        let t = e.table(&w, 2);
+        (vec![e.ix("open_table", &open_args(price, 9200, 1000), vec![ws(&auth), w_(e.house(&w)), w_(t), w_(e.seal(&t)), r(&i.system)])], auth)
+    }, none);
+    for e in envs.iter_mut() {
+        let t = e.table(&w, 2);
+        let s = e.seal(&t);
+        e.set(Env::permission(&s), i.acl, vec![1, 255], 1_000_000);
+        e.token_account(Env::ata(&t, &w.usdc), &w.usdc, &t, 0);
+    }
+    let p5 = w.players[5].pubkey();
+    both(&mut d, &mut envs, "refund_stuck on an open table", |e| (refund(e, &p5, 2, &[]), p5), none);
+    for (k, p) in w.players.iter().enumerate() {
+        let pkey = p.pubkey();
+        both(&mut d, &mut envs, &format!("take_seat t2 {k}"), |e| (take(e, &pkey, &e.table(&w, 2)), pkey), table_keys);
+    }
+    both(&mut d, &mut envs, "refund_stuck too early", |e| (refund(e, &p5, 2, &all_seats), p5), none);
+    for e in envs.iter_mut() {
+        let td = e.data(&e.table(&w, 2)).unwrap();
+        let since = u64::from_le_bytes(td[8 + 325..8 + 333].try_into().unwrap());
+        let ts = e.svm.get_sysvar::<Clock>().unix_timestamp;
+        e.clock(since + 60_001, ts);
+    }
+    let stray_stuck = Pubkey::new_from_array([82; 32]);
+    for e in envs.iter_mut() {
+        e.token_account(stray_stuck, &w.usdc, &all_seats[0], 0);
+    }
+    both(&mut d, &mut envs, "refund_stuck to an account that isn't the seat's ATA", |e| {
+        let mut ix = refund(e, &p5, 2, &all_seats);
+        ix[0].accounts[5] = w_(stray_stuck);
+        (ix, p5)
+    }, none);
+    both(&mut d, &mut envs, "refund_stuck wrong count", |e| (refund(e, &p5, 2, &all_seats[..7]), p5), none);
+    let before: Vec<u64> = all_seats.iter().map(|s| envs[1].token_balance(&Env::ata(s, &w.usdc))).collect();
+    both(&mut d, &mut envs, "refund_stuck", |e| (refund(e, &p5, 2, &all_seats), p5), none);
+    let t2: Vec<Pubkey> = envs.iter().map(|e| e.table(&w, 2)).collect();
+    d.eq("table 2 refunded", norm_table(envs[0].data(&t2[0]).unwrap()), norm_table(envs[1].data(&t2[1]).unwrap()));
+    for (s, b) in all_seats.iter().zip(before.iter()) {
+        d.eq("seat refunded", envs[0].token_balance(&Env::ata(s, &w.usdc)), envs[1].token_balance(&Env::ata(s, &w.usdc)));
+        d.check("seat got its price back", envs[1].token_balance(&Env::ata(s, &w.usdc)) == b + price);
+    }
+    both(&mut d, &mut envs, "refund_stuck twice", |e| (refund(e, &p5, 2, &all_seats), p5), none);
 
     report(&d, &envs);
     delegation(&w);
@@ -907,8 +1116,8 @@ fn delegation(w: &World) {
     let i = ids();
     println!("\n== delegation (real delegation program) ==");
     for (name, pid, so) in [
-        ("old", pk("8HRJpdHjjT5Y6rHCJy2mPjY7BoECZyTF1XMBScbbMXBH"), format!("{REPO}/target/deploy/oxturn_anchor.so")),
-        ("new", pk("9ypdPAJuErLwwxM4StV4bKrpkqVxqyHGNbERxxeZG2CR"), format!("{REPO}/target/deploy/oxturn.so")),
+        ("old", anchor_id(), format!("{REPO}/target/deploy/oxturn_anchor.so")),
+        ("new", pinocchio_id(), format!("{REPO}/target/deploy/oxturn.so")),
     ] {
         let mut e = Env::new(name, pid, &so, true);
         let auth = w.authority.pubkey();

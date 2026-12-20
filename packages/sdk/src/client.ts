@@ -384,10 +384,20 @@ export class Oxturn {
     return this.program.methods.autoPick().accountsPartial({ payer, table, seal: this.sealAddress(table) }).instruction();
   }
 
+  /**
+   * Opens a picked slab: its contents move from the seal to the table. Anyone
+   * can send it, from the slot after the pick on (the referee crank also opens
+   * every picked slab on its next tick); an open slab makes it a no-op.
+   */
+  async openSlabIx(payer: PublicKey, table: PublicKey, card: number) {
+    return this.program.methods.openSlab(card).accountsPartial({ payer, table, seal: this.sealAddress(table) }).instruction();
+  }
+
   /** Moves one picked card's tokens to its owner; their rollup account is created in the same transaction. */
   async deliverIxs(payer: PublicKey, t: TableView, card: number): Promise<TransactionInstruction[]> {
     const c = t.cards[card];
     if (c.pickedBy === NONE) throw new Error("card not picked");
+    if (c.sealed && !c.revealed) throw new Error("slab not opened yet");
     const mint = this.mints[c.slot];
     const owner = t.seats[c.pickedBy];
     const pool = this.poolAddress();
@@ -405,6 +415,15 @@ export class Oxturn {
   async cancelTableIx(payer: PublicKey, t: TableView) {
     return this.program.methods
       .cancelTable()
+      .accountsPartial({ payer, house: this.house, table: t.address, tableUsdc: this.usdcAta(t.address), tokenProgram: TOKEN_PROGRAM_ID })
+      .remainingAccounts(t.seats.map((s) => rw(this.usdcAta(s))))
+      .instruction();
+  }
+
+  /** Refunds every seat of a full table that was never dealt, `STUCK_SLOTS` rollup blocks after its eighth seat. Permissionless. */
+  async refundStuckIx(payer: PublicKey, t: TableView) {
+    return this.program.methods
+      .refundStuck()
       .accountsPartial({ payer, house: this.house, table: t.address, tableUsdc: this.usdcAta(t.address), tokenProgram: TOKEN_PROGRAM_ID })
       .remainingAccounts(t.seats.map((s) => rw(this.usdcAta(s))))
       .instruction();

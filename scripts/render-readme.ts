@@ -29,7 +29,7 @@ const blocks: Record<string, string> = {
     `- Eighth seat → VRF seed inside the enclave: ${smoke.timings.ripMs === 0 ? "already in by the time the table read back" : `${smoke.timings.ripMs} ms`}; pack dealt in ${smoke.timings.dealMs} ms.`,
     `- A pick confirms in a median ${median(e2e.picks.filter((p: any) => !p.auto).map((p: any) => p.ms))} ms (24 picks, 10 s clock, zero fees).`,
     `- A seat that ran out of time was picked for by the table's Hydra referee crank within ${e2e.referee.slotsLateAtMost} rollup blocks of its deadline; the House's own timed-out pick was refused (inside the grace period).`,
-    `- Whole night, guest's view (smoke run): ${s(smoke.timings.nightMs)} from seat to closed; the closed table was readable on Solana ${smoke.timings.onSolanaMs} ms after close.`,
+    `- Whole night, guest's view (smoke run): ${s(smoke.timings.nightMs)} from seat to closed${smoke.timings.onSolanaMs == null ? "." : `; the closed table was readable on Solana ${smoke.timings.onSolanaMs} ms after close.`}`,
     `- Re-derived from the published seed: cards ${e2e.verify.sameCards ? "✓" : "✗"}, seat order ${e2e.verify.sameOrder ? "✓" : "✗"}, salt ${e2e.verify.saltOk ? "✓" : "✗"}, commitment ${e2e.verify.commitmentOk ? "✓" : "✗"}; ${e2e.refusals.filter((r: any) => r.ok).length}/${e2e.refusals.length} attacks refused.`,
   ].join("\n"),
   eval: [

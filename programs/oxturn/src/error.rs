@@ -55,6 +55,10 @@ pub enum OxturnError {
     NotDelivered,
     /// Too early to cancel
     TooEarly,
+    /// This slab hasn't been opened yet
+    SlabNotOpen,
+    /// A slab opens from the slot after its pick
+    RevealTooSoon,
 }
 
 impl From<OxturnError> for ProgramError {

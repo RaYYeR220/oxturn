@@ -65,7 +65,7 @@ export default function Home() {
     {
       t: "Own it",
       b: "Every card lands in your private balance, valued live. Withdraw it to your Solana wallet whenever you like.",
-      f: `24 cards delivered, night closed in ${secs(T.deliverAndCloseMs + T.onSolanaMs)}`,
+      f: `24 cards delivered, night closed in ${secs(T.deliverAndCloseMs + (T.onSolanaMs ?? 0))}`,
     },
   ];
 

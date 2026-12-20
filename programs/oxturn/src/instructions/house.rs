@@ -192,6 +192,7 @@ pub fn withdraw_stock(accounts: &mut [AccountView], mut args: Args) -> Result {
     require!(pool_tokens.mint == mint, OxturnError::BadAccounts);
     require!(authority_tokens.owner == authority_key, OxturnError::BadAccounts);
     require!(authority_tokens.mint == mint, OxturnError::BadAccounts);
+    require!(*pool_ata.address() == checks::ata(&pool_key, &mint), OxturnError::BadAccounts);
     let reserved = p.reserved;
     let free = pool_tokens.amount.saturating_sub(reserved[i]);
     require!(amount <= free, OxturnError::PoolTooSmall);
@@ -204,14 +205,16 @@ pub fn withdraw_stock(accounts: &mut [AccountView], mut args: Args) -> Result {
 
 // ───────────────────────────── helpers ─────────────────────────────
 
-pub(super) fn check_catalogue(catalogue: &[CatalogueEntry; SLOTS]) -> Result {
-    for e in catalogue.iter() {
+pub(crate) fn check_catalogue(catalogue: &[CatalogueEntry; SLOTS]) -> Result {
+    for (i, e) in catalogue.iter().enumerate() {
         if e.mint == ZERO {
             require!(!e.active, OxturnError::BadCatalogue);
             continue;
         }
         require!(e.feed != ZERO, OxturnError::BadCatalogue);
         require!(e.decimals <= 12 && e.expo <= 18, OxturnError::BadCatalogue);
+        // One slot per token: stock and reservations are kept per slot.
+        require!(catalogue[..i].iter().all(|o| o.mint != e.mint), OxturnError::BadCatalogue);
     }
     Ok(())
 }
