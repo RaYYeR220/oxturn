@@ -1,0 +1,23 @@
+{
+  "name": "@oxturn/house",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The Oxturn House: table scheduler, keeper, private-payment relay, onboarding and the regulars who fill the tables",
+  "license": "MIT",
+  "scripts": {
+    "start": "tsx src/index.ts",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@oxturn/sdk": "0.1.0",
+    "@magicblock-labs/ephemeral-rollups-sdk": "0.18.2",
+    "@solana/spl-token": "0.4.14",
+    "@solana/web3.js": "1.98.4"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0"
+  }
+}
