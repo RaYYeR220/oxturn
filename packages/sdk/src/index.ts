@@ -4,3 +4,4 @@ export * from "./pack";
 export * from "./tee";
 export * from "./client";
 export * from "./payments";
+export * from "./verify";
