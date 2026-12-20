@@ -1,0 +1,16 @@
+[toolchain]
+package_manager = "npm"
+
+[features]
+resolution = true
+skip-lint = false
+
+[programs.devnet]
+oxturn = "f4jSQGxyU92x989VenJNzZN2n34vTEmaJXpWi7VyPob"
+
+[programs.localnet]
+oxturn = "f4jSQGxyU92x989VenJNzZN2n34vTEmaJXpWi7VyPob"
+
+[provider]
+cluster = "devnet"
+wallet = "~/.config/solana/id.json"

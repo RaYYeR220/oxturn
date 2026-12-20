@@ -1,0 +1,953 @@
+//! Oxturn: draft night on Solana. Eight seats chip in for one pack of real
+//! tokens. The pack is drawn by VRF inside a private rollup, rips when the last
+//! seat sells, and the table snake-drafts it card by card. Six cards stay sealed
+//! until someone picks them. Everyone owns what they draft.
+
+use anchor_lang::prelude::*;
+use anchor_lang::system_program::{transfer as transfer_lamports, Transfer as LamportsTransfer};
+use anchor_spl::associated_token::get_associated_token_address;
+use anchor_spl::token::{self, Token, TokenAccount, Transfer as SplTransfer, ID as TOKEN_PROGRAM_ID};
+use ephemeral_rollups_sdk::access_control::{
+    instructions::CreateEphemeralPermissionCpi,
+    structs::{EphemeralMembersArgs, EphemeralPermission, PERMISSION_SEED},
+};
+use ephemeral_rollups_sdk::anchor::{commit, delegate, ephemeral, vrf, vrf_callback};
+use ephemeral_rollups_sdk::consts::{EPHEMERAL_VAULT_ID, MAGIC_PROGRAM_ID, PERMISSION_PROGRAM_ID};
+use ephemeral_rollups_sdk::cpi::DelegateConfig;
+use ephemeral_rollups_sdk::ephem::MagicIntentBundleBuilder;
+use ephemeral_rollups_sdk::vrf::{
+    self as mbvrf,
+    consts::program_identity_pubkey,
+    instructions::{create_request_randomness_ix_const, RequestRandomnessParams},
+    types::SerializableAccountMeta,
+};
+
+pub mod commitment;
+pub mod constants;
+pub mod error;
+pub mod oracle;
+pub mod pack;
+pub mod rng;
+pub mod state;
+
+use constants::*;
+use error::OxturnError;
+use state::*;
+
+declare_id!("f4jSQGxyU92x989VenJNzZN2n34vTEmaJXpWi7VyPob");
+
+const PROGRAM_IDENTITY: Pubkey = program_identity_pubkey(&crate::ID);
+/// The VRF program signs callbacks with this PDA, derived at compile time.
+const VRF_CALLBACK_IDENTITY: Pubkey = Pubkey::new_from_array(mbvrf::consts::scoped_vrf_identity_const(&crate::ID).0);
+
+/// An unfilled table can be cancelled by anyone after this long.
+const CANCEL_AFTER_SECS: i64 = 30 * 60;
+
+#[ephemeral]
+#[program]
+pub mod oxturn {
+    use super::*;
+
+    // ───────────────────────────── base layer ─────────────────────────────
+
+    /// Creates the House and its private stock ledger.
+    pub fn init_house(ctx: Context<InitHouse>, usdc_mint: Pubkey, validator: Pubkey, catalogue: [CatalogueEntry; SLOTS]) -> Result<()> {
+        check_catalogue(&catalogue)?;
+        let house_key = ctx.accounts.house.key();
+        let house = &mut ctx.accounts.house;
+        house.authority = ctx.accounts.authority.key();
+        house.usdc_mint = usdc_mint;
+        house.validator = validator;
+        house.catalogue = catalogue;
+        house.tables_created = 0;
+        house.bump = ctx.bumps.house;
+        house.pool_bump = ctx.bumps.pool;
+        let pool = &mut ctx.accounts.pool;
+        pool.house = house_key;
+        pool.reserved = [0; SLOTS];
+        pool.bump = ctx.bumps.pool;
+        fund_permission_rent(&ctx.accounts.authority, &ctx.accounts.pool.to_account_info(), &ctx.accounts.system_program)
+    }
+
+    /// Switches catalogue entries on or off, or fills empty slots. A token that
+    /// is already listed never changes, so cards dealt from it always deliver.
+    pub fn set_catalogue(ctx: Context<SetCatalogue>, catalogue: [CatalogueEntry; SLOTS]) -> Result<()> {
+        check_catalogue(&catalogue)?;
+        let house = &mut ctx.accounts.house;
+        for i in 0..SLOTS {
+            let old = house.catalogue[i];
+            if old.mint != Pubkey::default() {
+                let new = catalogue[i];
+                require!(
+                    new.mint == old.mint && new.feed == old.feed && new.decimals == old.decimals && new.expo == old.expo,
+                    OxturnError::BadCatalogue
+                );
+            }
+        }
+        house.catalogue = catalogue;
+        Ok(())
+    }
+
+    /// Hands the stock ledger to the private rollup.
+    pub fn delegate_pool(ctx: Context<DelegatePool>) -> Result<()> {
+        let house = ctx.accounts.house.key();
+        let validator = Some(ctx.accounts.validator.key());
+        ctx.accounts.delegate_pool(&ctx.accounts.authority, &[POOL_SEED, house.as_ref()], DelegateConfig { validator, ..Default::default() })?;
+        Ok(())
+    }
+
+    /// The House opens a table: seat price, the pack's return and the pick clock
+    /// are fixed here and never change.
+    pub fn open_table(ctx: Context<OpenTable>, seat_price: u64, rtp_bps: u16, pick_slots: u64) -> Result<()> {
+        require!(seat_price > 0, OxturnError::BadParams);
+        require!((MIN_RTP_BPS..=MAX_RTP_BPS).contains(&rtp_bps), OxturnError::BadParams);
+        require!((MIN_PICK_SLOTS..=MAX_PICK_SLOTS).contains(&pick_slots), OxturnError::BadParams);
+        let house = &mut ctx.accounts.house;
+        let table = &mut ctx.accounts.table;
+        table.house = house.key();
+        table.id = house.tables_created;
+        table.status = status::OPEN;
+        table.seat_price = seat_price;
+        table.rtp_bps = rtp_bps;
+        table.pick_slots = pick_slots;
+        table.seats = [Pubkey::default(); SEATS];
+        table.seats_taken = 0;
+        table.order = [NONE; SEATS];
+        table.cards = [Card::default(); CARDS];
+        table.created_at = Clock::get()?.unix_timestamp;
+        table.bump = ctx.bumps.table;
+        table.seal_bump = ctx.bumps.seal;
+        let seal = &mut ctx.accounts.seal;
+        seal.table = table.key();
+        seal.bump = ctx.bumps.seal;
+        house.tables_created = house.tables_created.checked_add(1).ok_or(OxturnError::Overflow)?;
+        fund_permission_rent(&ctx.accounts.authority, &ctx.accounts.table.to_account_info(), &ctx.accounts.system_program)
+    }
+
+    /// Hands the table and its seal to the private rollup.
+    pub fn delegate_table(ctx: Context<DelegateTable>, id: u64) -> Result<()> {
+        let house = ctx.accounts.house.key();
+        let table_key = ctx.accounts.table.key();
+        let validator = Some(ctx.accounts.validator.key());
+        ctx.accounts.delegate_table(
+            &ctx.accounts.payer,
+            &[TABLE_SEED, house.as_ref(), &id.to_le_bytes()],
+            DelegateConfig { validator, ..Default::default() },
+        )?;
+        ctx.accounts.delegate_seal(&ctx.accounts.payer, &[SEAL_SEED, table_key.as_ref()], DelegateConfig { validator, ..Default::default() })?;
+        Ok(())
+    }
+
+    /// Rides along with a seat's private payment on Solana: names the table the
+    /// money is for. Writes nothing; the seat itself is taken in the rollup.
+    pub fn chip_in(ctx: Context<ChipIn>, table_id: u64, amount: u64) -> Result<()> {
+        emit!(ChippedIn { house: ctx.accounts.house.key(), table_id, player: ctx.accounts.player.key(), amount });
+        Ok(())
+    }
+
+    // ───────────────────────────── private rollup ─────────────────────────────
+
+    /// Makes the stock ledger unreadable: no members, only the program sees it.
+    pub fn pool_permission(ctx: Context<PoolPermission>) -> Result<()> {
+        if permission_exists(&ctx.accounts.permission) {
+            ctx.accounts.pool.private = true;
+            return Ok(());
+        }
+        let house = ctx.accounts.pool.house;
+        let bump = [ctx.accounts.pool.bump];
+        let seeds: &[&[u8]] = &[POOL_SEED, house.as_ref(), &bump];
+        CreateEphemeralPermissionCpi {
+            payer: ctx.accounts.pool.to_account_info(),
+            permissioned_account: ctx.accounts.pool.to_account_info(),
+            permission: ctx.accounts.permission.to_account_info(),
+            vault: ctx.accounts.ephemeral_vault.to_account_info(),
+            magic_program: ctx.accounts.magic_program.to_account_info(),
+            permission_program: ctx.accounts.permission_program.to_account_info(),
+            args: EphemeralMembersArgs { is_private: true, members: vec![] },
+        }
+        .invoke_signed(&[seeds])?;
+        ctx.accounts.pool.private = true;
+        Ok(())
+    }
+
+    /// Locks the seal with no reader at all. Nobody, the House included, can see
+    /// the pack before it is dealt or the slabs before they are picked.
+    pub fn seal_permission(ctx: Context<SealPermission>) -> Result<()> {
+        if permission_exists(&ctx.accounts.permission) {
+            return Ok(());
+        }
+        let table = &ctx.accounts.table;
+        let id_bytes = table.id.to_le_bytes();
+        let table_bump = [table.bump];
+        let table_seeds: &[&[u8]] = &[TABLE_SEED, table.house.as_ref(), &id_bytes, &table_bump];
+        let table_key = table.key();
+        let seal_bump = [table.seal_bump];
+        let seal_seeds: &[&[u8]] = &[SEAL_SEED, table_key.as_ref(), &seal_bump];
+        CreateEphemeralPermissionCpi {
+            payer: ctx.accounts.table.to_account_info(),
+            permissioned_account: ctx.accounts.seal.to_account_info(),
+            permission: ctx.accounts.permission.to_account_info(),
+            vault: ctx.accounts.ephemeral_vault.to_account_info(),
+            magic_program: ctx.accounts.magic_program.to_account_info(),
+            permission_program: ctx.accounts.permission_program.to_account_info(),
+            args: EphemeralMembersArgs { is_private: true, members: vec![] },
+        }
+        .invoke_signed(&[table_seeds, seal_seeds])?;
+        Ok(())
+    }
+
+    /// Takes a seat: the seat price moves from the player's private balance into
+    /// the table. The eighth seat asks the VRF oracle, inside the enclave, for
+    /// the seed that rips the pack.
+    pub fn take_seat(ctx: Context<TakeSeat>, client_seed: u8) -> Result<()> {
+        require!(permission_exists(&ctx.accounts.seal_permission), OxturnError::NotSealed);
+        let player = ctx.accounts.player.key();
+        {
+            let table = &ctx.accounts.table;
+            require!(table.status == status::OPEN, OxturnError::WrongStatus);
+            require!((table.seats_taken as usize) < SEATS, OxturnError::TableFull);
+            require!(table.seat_of(&player).is_none(), OxturnError::AlreadySeated);
+        }
+        let price = ctx.accounts.table.seat_price;
+        token::transfer(
+            CpiContext::new(
+                ctx.accounts.token_program.key(),
+                SplTransfer {
+                    from: ctx.accounts.player_usdc.to_account_info(),
+                    to: ctx.accounts.table_usdc.to_account_info(),
+                    authority: ctx.accounts.player.to_account_info(),
+                },
+            ),
+            price,
+        )?;
+        let table_key = ctx.accounts.table.key();
+        let table = &mut ctx.accounts.table;
+        let seat = table.seats_taken;
+        table.seats[seat as usize] = player;
+        table.seats_taken += 1;
+        emit!(SeatTaken { table: table_key, id: table.id, seat, player });
+        if table.seats_taken as usize == SEATS {
+            let ix = create_request_randomness_ix_const(
+                RequestRandomnessParams {
+                    payer: ctx.accounts.player.key(),
+                    oracle_queue: ctx.accounts.oracle_queue.key(),
+                    callback_program_id: crate::ID,
+                    callback_discriminator: instruction::OnRip::DISCRIMINATOR.to_vec(),
+                    caller_seed: [client_seed; 32],
+                    accounts_metas: Some(vec![
+                        SerializableAccountMeta { pubkey: table_key, is_signer: false, is_writable: true },
+                        SerializableAccountMeta { pubkey: ctx.accounts.seal.key(), is_signer: false, is_writable: true },
+                    ]),
+                    ..Default::default()
+                },
+                PROGRAM_IDENTITY,
+            );
+            ctx.accounts.table.status = status::RIPPING;
+            ctx.accounts.invoke_signed_vrf(&ctx.accounts.player.to_account_info(), &ix)?;
+        }
+        Ok(())
+    }
+
+    /// Leaves a table that hasn't filled; the seat price goes back.
+    pub fn leave_seat(ctx: Context<LeaveSeat>) -> Result<()> {
+        let player = ctx.accounts.player.key();
+        let seat = {
+            let table = &ctx.accounts.table;
+            require!(table.status == status::OPEN, OxturnError::WrongStatus);
+            table.seat_of(&player).ok_or(OxturnError::NotSeated)?
+        };
+        refund(&ctx.accounts.table, &ctx.accounts.table_usdc, &ctx.accounts.player_usdc, &ctx.accounts.token_program)?;
+        let table = &mut ctx.accounts.table;
+        let n = table.seats_taken as usize;
+        for i in seat as usize..n - 1 {
+            table.seats[i] = table.seats[i + 1];
+        }
+        table.seats[n - 1] = Pubkey::default();
+        table.seats_taken -= 1;
+        Ok(())
+    }
+
+    /// VRF callback: the seed goes into the seal, never the public table.
+    pub fn on_rip(ctx: Context<OnRip>, randomness: [u8; 32]) -> Result<()> {
+        if ctx.accounts.table.status != status::RIPPING || ctx.accounts.seal.seeded {
+            msg!("late or duplicate seed ignored");
+            return Ok(());
+        }
+        let seal = &mut ctx.accounts.seal;
+        seal.seed = randomness;
+        seal.salt = rng::derive(&randomness, b"salt");
+        seal.seeded = true;
+        ctx.accounts.table.status = status::SHUFFLED;
+        Ok(())
+    }
+
+    /// Deals the pack from the seed at live prices and starts the first pick.
+    /// The cards come out of the House's stock as reservations; the seat money
+    /// goes to the House. Permissionless.
+    /// remaining_accounts: feed × SLOTS, pool token account × SLOTS (catalogue order).
+    pub fn deal<'info>(ctx: Context<'info, Deal<'info>>) -> Result<()> {
+        require!(ctx.accounts.table.status == status::SHUFFLED, OxturnError::WrongStatus);
+        require!(ctx.accounts.pool.private, OxturnError::NotSealed);
+        let rem = ctx.remaining_accounts;
+        require!(rem.len() == SLOTS * 2, OxturnError::BadAccounts);
+        let house_key = ctx.accounts.house.key();
+        let house = &ctx.accounts.house;
+        let prices = read_prices(house, &rem[..SLOTS])?;
+
+        let mut infos = [pack::SlotInfo::default(); SLOTS];
+        for i in 0..SLOTS {
+            let e = house.catalogue[i];
+            infos[i] = pack::SlotInfo { decimals: e.decimals, expo: e.expo, kind: e.kind, price_raw: prices[i], active: e.active };
+        }
+        let table_key = ctx.accounts.table.key();
+        let seat_total = ctx.accounts.table.seat_price.checked_mul(SEATS as u64).ok_or(OxturnError::Overflow)?;
+        // Seats are paid in USDC (6 decimals): one base unit is one micro-dollar.
+        let pack_target = u64::try_from((seat_total as u128) * (ctx.accounts.table.rtp_bps as u128) / 10_000).map_err(|_| OxturnError::Overflow)?;
+        let seed = ctx.accounts.seal.seed;
+        let dealt = pack::deal(&seed, pack_target, &infos).map_err(|_| OxturnError::NoTokenFits)?;
+
+        // The House must hold what it deals, net of what other tables reserved.
+        let pool_key = ctx.accounts.pool.key();
+        let mut need = [0u64; SLOTS];
+        for c in dealt.cards.iter() {
+            need[c.slot as usize] = need[c.slot as usize].checked_add(c.amount).ok_or(OxturnError::Overflow)?;
+        }
+        for i in 0..SLOTS {
+            if need[i] == 0 {
+                continue;
+            }
+            let balance = pool_balance(&rem[SLOTS + i], &pool_key, &house.catalogue[i].mint)?;
+            let free = balance.saturating_sub(ctx.accounts.pool.reserved[i]);
+            require!(free >= need[i], OxturnError::PoolTooSmall);
+        }
+        let pool = &mut ctx.accounts.pool;
+        for i in 0..SLOTS {
+            pool.reserved[i] = pool.reserved[i].checked_add(need[i]).ok_or(OxturnError::Overflow)?;
+        }
+
+        let mut sealed_cards = [commitment::SealedCard::default(); CARDS];
+        let seal = &mut ctx.accounts.seal;
+        for (p, c) in dealt.cards.iter().enumerate() {
+            seal.cards[p] = SealCard { slot: c.slot, tier: c.tier, amount: c.amount, value: c.value };
+            sealed_cards[p] = commitment::SealedCard { mint: house.catalogue[c.slot as usize].mint, amount: c.amount, tier: c.tier, sealed: c.sealed };
+        }
+        let salt = seal.salt;
+
+        // The seat money pays the House for the pack.
+        let id_bytes = ctx.accounts.table.id.to_le_bytes();
+        let table_bump = [ctx.accounts.table.bump];
+        let table_seeds: &[&[u8]] = &[TABLE_SEED, house_key.as_ref(), &id_bytes, &table_bump];
+        token::transfer(
+            CpiContext::new_with_signer(
+                ctx.accounts.token_program.key(),
+                SplTransfer {
+                    from: ctx.accounts.table_usdc.to_account_info(),
+                    to: ctx.accounts.house_usdc.to_account_info(),
+                    authority: ctx.accounts.table.to_account_info(),
+                },
+                &[table_seeds],
+            ),
+            seat_total,
+        )?;
+
+        let slot = Clock::get()?.slot;
+        let table = &mut ctx.accounts.table;
+        let mut pack_value = 0u64;
+        let mut slabs_value = 0u64;
+        for (p, c) in dealt.cards.iter().enumerate() {
+            pack_value = pack_value.checked_add(c.value).ok_or(OxturnError::Overflow)?;
+            table.cards[p] = if c.sealed {
+                slabs_value = slabs_value.checked_add(c.value).ok_or(OxturnError::Overflow)?;
+                Card { sealed: true, ..Card::default() }
+            } else {
+                Card { slot: c.slot, tier: c.tier, sealed: false, revealed: true, amount: c.amount, value: c.value, ..Card::default() }
+            };
+        }
+        table.order = dealt.order;
+        table.pack_value = pack_value;
+        table.slabs_value = slabs_value;
+        table.deal_prices = prices;
+        table.deal_slot = slot;
+        table.commitment = commitment::commitment(&table_key, &salt, &dealt.order, &sealed_cards);
+        table.status = status::DRAFTING;
+        table.picks_made = 0;
+        table.clock_start = slot;
+        table.deadline = slot + table.pick_slots;
+        emit!(Dealt { table: table_key, id: table.id, pack_value, slabs_value, commitment: table.commitment });
+        Ok(())
+    }
+
+    /// Posts the dealt table, commitment included, to Solana before the draft
+    /// gets far. Permissionless.
+    pub fn post_seal(ctx: Context<PostSeal>) -> Result<()> {
+        require!(ctx.accounts.table.status == status::DRAFTING, OxturnError::WrongStatus);
+        ctx.accounts.table.exit(&crate::ID)?;
+        MagicIntentBundleBuilder::new(
+            ctx.accounts.payer.to_account_info(),
+            ctx.accounts.magic_context.to_account_info(),
+            ctx.accounts.magic_program.to_account_info(),
+        )
+        .commit(&[ctx.accounts.table.to_account_info()])
+        .build_and_invoke()?;
+        Ok(())
+    }
+
+    /// The seat on the clock takes a card. A slab opens the moment it is picked.
+    pub fn pick(ctx: Context<Pick>, card: u8) -> Result<()> {
+        let slot = Clock::get()?.slot;
+        let who = ctx.accounts.player.key();
+        {
+            let t = &ctx.accounts.table;
+            require!(t.status == status::DRAFTING, OxturnError::WrongStatus);
+            let seat = pack::seat_for_pick(&t.order, t.picks_made as usize);
+            require_keys_eq!(t.seats[seat as usize], who, OxturnError::NotYourPick);
+        }
+        let table_key = ctx.accounts.table.key();
+        take_card(&mut ctx.accounts.table, &ctx.accounts.seal, table_key, card as usize, slot, false)
+    }
+
+    /// When the clock runs out, anyone can make the pick for the seat: the best
+    /// face-up card, or a slab if none is left.
+    pub fn auto_pick(ctx: Context<AutoPick>) -> Result<()> {
+        let slot = Clock::get()?.slot;
+        let choice = {
+            let t = &ctx.accounts.table;
+            require!(t.status == status::DRAFTING, OxturnError::WrongStatus);
+            require!(slot > t.deadline, OxturnError::ClockRunning);
+            let view: [(bool, bool, u64); CARDS] = core::array::from_fn(|i| {
+                let c = t.cards[i];
+                (c.picked_by != NONE, c.sealed && !c.revealed, c.value)
+            });
+            pack::auto_choice(&view).ok_or(OxturnError::BadCard)?
+        };
+        let table_key = ctx.accounts.table.key();
+        take_card(&mut ctx.accounts.table, &ctx.accounts.seal, table_key, choice, slot, true)
+    }
+
+    /// Moves a picked card's tokens from the House stock to the seat that took
+    /// it. Permissionless.
+    pub fn deliver(ctx: Context<Deliver>, card: u8) -> Result<()> {
+        let i = card as usize;
+        require!(i < CARDS, OxturnError::BadCard);
+        let (slot_i, amount, owner) = {
+            let t = &ctx.accounts.table;
+            let c = t.cards[i];
+            require!(c.picked_by != NONE, OxturnError::NotPicked);
+            require!(!c.delivered, OxturnError::AlreadyDelivered);
+            (c.slot as usize, c.amount, t.seats[c.picked_by as usize])
+        };
+        let mint = ctx.accounts.house.catalogue[slot_i].mint;
+        let pool_key = ctx.accounts.pool.key();
+        require_keys_eq!(ctx.accounts.pool_ata.owner, pool_key, OxturnError::BadAccounts);
+        require_keys_eq!(ctx.accounts.pool_ata.mint, mint, OxturnError::BadAccounts);
+        require_keys_eq!(ctx.accounts.player_ata.owner, owner, OxturnError::BadAccounts);
+        require_keys_eq!(ctx.accounts.player_ata.mint, mint, OxturnError::BadAccounts);
+        let house_key = ctx.accounts.house.key();
+        let pool_bump = [ctx.accounts.pool.bump];
+        let pool_seeds: &[&[u8]] = &[POOL_SEED, house_key.as_ref(), &pool_bump];
+        token::transfer(
+            CpiContext::new_with_signer(
+                ctx.accounts.token_program.key(),
+                SplTransfer {
+                    from: ctx.accounts.pool_ata.to_account_info(),
+                    to: ctx.accounts.player_ata.to_account_info(),
+                    authority: ctx.accounts.pool.to_account_info(),
+                },
+                &[pool_seeds],
+            ),
+            amount,
+        )?;
+        let pool = &mut ctx.accounts.pool;
+        pool.reserved[slot_i] = pool.reserved[slot_i].saturating_sub(amount);
+        let table = &mut ctx.accounts.table;
+        table.cards[i].delivered = true;
+        table.delivered += 1;
+        Ok(())
+    }
+
+    /// Opens the seal for everyone (seed and salt), then commits the finished
+    /// night to Solana and hands the table back for good. Permissionless.
+    pub fn close_night(ctx: Context<CloseNight>) -> Result<()> {
+        {
+            let t = &ctx.accounts.table;
+            require!(t.status == status::DRAFTED, OxturnError::WrongStatus);
+            require!(t.delivered as usize == CARDS, OxturnError::NotDelivered);
+        }
+        let seal = &ctx.accounts.seal;
+        let table_key = ctx.accounts.table.key();
+        let table = &mut ctx.accounts.table;
+        table.seed = seal.seed;
+        table.salt = seal.salt;
+        table.status = status::CLOSED;
+        table.closed_slot = Clock::get()?.slot;
+        emit!(Closed { table: table_key, id: table.id, seed: table.seed, salt: table.salt });
+        ctx.accounts.table.exit(&crate::ID)?;
+        MagicIntentBundleBuilder::new(
+            ctx.accounts.payer.to_account_info(),
+            ctx.accounts.magic_context.to_account_info(),
+            ctx.accounts.magic_program.to_account_info(),
+        )
+        .commit_and_undelegate(&[ctx.accounts.table.to_account_info()])
+        .build_and_invoke()?;
+        Ok(())
+    }
+
+    /// Refunds every seat of a table that never filled: the House can do it any
+    /// time, anyone else after the table has waited `CANCEL_AFTER_SECS`.
+    /// remaining_accounts: each seated player's USDC account, in seat order.
+    pub fn cancel_table<'info>(ctx: Context<'info, CancelTable<'info>>) -> Result<()> {
+        let t = &ctx.accounts.table;
+        require!(t.status == status::OPEN, OxturnError::WrongStatus);
+        let is_house = ctx.accounts.payer.key() == ctx.accounts.house.authority;
+        require!(is_house || Clock::get()?.unix_timestamp >= t.created_at + CANCEL_AFTER_SECS, OxturnError::TooEarly);
+        let n = t.seats_taken as usize;
+        let rem = ctx.remaining_accounts;
+        require!(rem.len() == n, OxturnError::BadAccounts);
+        let id_bytes = t.id.to_le_bytes();
+        let bump = [t.bump];
+        let house_key = t.house;
+        let seeds: &[&[u8]] = &[TABLE_SEED, house_key.as_ref(), &id_bytes, &bump];
+        let usdc = ctx.accounts.house.usdc_mint;
+        for (i, info) in rem.iter().enumerate() {
+            let acc = Account::<TokenAccount>::try_from(info)?;
+            require_keys_eq!(acc.owner, t.seats[i], OxturnError::BadAccounts);
+            require_keys_eq!(acc.mint, usdc, OxturnError::BadAccounts);
+            token::transfer(
+                CpiContext::new_with_signer(
+                    ctx.accounts.token_program.key(),
+                    SplTransfer { from: ctx.accounts.table_usdc.to_account_info(), to: info.clone(), authority: ctx.accounts.table.to_account_info() },
+                    &[seeds],
+                ),
+                t.seat_price,
+            )?;
+        }
+        let table = &mut ctx.accounts.table;
+        table.status = status::CANCELLED;
+        Ok(())
+    }
+}
+
+// ───────────────────────────── helpers ─────────────────────────────
+
+/// Records a pick, opening the slab if it was one, and moves the clock on.
+fn take_card(table: &mut Account<Table>, seal: &Account<Seal>, table_key: Pubkey, i: usize, slot: u64, auto: bool) -> Result<()> {
+    require!(i < CARDS, OxturnError::BadCard);
+    require!(table.cards[i].picked_by == NONE, OxturnError::CardTaken);
+    let k = table.picks_made as usize;
+    let seat = pack::seat_for_pick(&table.order, k);
+    let c = &mut table.cards[i];
+    if c.sealed && !c.revealed {
+        let s = seal.cards[i];
+        c.slot = s.slot;
+        c.tier = s.tier;
+        c.amount = s.amount;
+        c.value = s.value;
+        c.revealed = true;
+    }
+    c.picked_by = seat;
+    c.pick_no = k as u8;
+    let picked = *c;
+    table.picks_made += 1;
+    if auto {
+        table.auto_picks += 1;
+    }
+    if table.picks_made as usize == CARDS {
+        table.status = status::DRAFTED;
+    } else {
+        table.clock_start = slot;
+        table.deadline = slot + table.pick_slots;
+    }
+    emit!(Picked {
+        table: table_key,
+        id: table.id,
+        pick_no: k as u8,
+        seat,
+        card: i as u8,
+        slot: picked.slot,
+        tier: picked.tier,
+        amount: picked.amount,
+        value: picked.value,
+        was_sealed: picked.sealed,
+        auto,
+    });
+    Ok(())
+}
+
+fn refund<'info>(
+    table: &Account<'info, Table>,
+    table_usdc: &Account<'info, TokenAccount>,
+    player_usdc: &Account<'info, TokenAccount>,
+    token_program: &Program<'info, Token>,
+) -> Result<()> {
+    let id_bytes = table.id.to_le_bytes();
+    let bump = [table.bump];
+    let seeds: &[&[u8]] = &[TABLE_SEED, table.house.as_ref(), &id_bytes, &bump];
+    token::transfer(
+        CpiContext::new_with_signer(
+            token_program.key(),
+            SplTransfer { from: table_usdc.to_account_info(), to: player_usdc.to_account_info(), authority: table.to_account_info() },
+            &[seeds],
+        ),
+        table.seat_price,
+    )
+}
+
+/// A permission counts only if the permission program owns an initialized
+/// account at its address; lamports alone can be sent there by anyone.
+fn permission_exists(info: &AccountInfo) -> bool {
+    *info.owner == PERMISSION_PROGRAM_ID && !info.data_is_empty()
+}
+
+fn check_catalogue(catalogue: &[CatalogueEntry; SLOTS]) -> Result<()> {
+    for e in catalogue.iter() {
+        if e.mint == Pubkey::default() {
+            require!(!e.active, OxturnError::BadCatalogue);
+            continue;
+        }
+        require!(e.feed != Pubkey::default(), OxturnError::BadCatalogue);
+        require!(e.decimals <= 12 && e.expo <= 18, OxturnError::BadCatalogue);
+    }
+    Ok(())
+}
+
+/// An account pays for a permission inside the rollup, so it carries that rent
+/// with it when it is delegated.
+fn fund_permission_rent<'info>(payer: &Signer<'info>, target: &AccountInfo<'info>, system_program: &Program<'info, System>) -> Result<()> {
+    let lamports = ephemeral_rollups_sdk::ephemeral_accounts::rent(EphemeralPermission::size_of(2) as u32);
+    transfer_lamports(CpiContext::new(system_program.key(), LamportsTransfer { from: payer.to_account_info(), to: target.clone() }), lamports)
+}
+
+/// Balance of the pool's token account for `mint`. A missing account counts as
+/// zero, but only at the pool's canonical address.
+fn pool_balance<'a>(info: &'a AccountInfo<'a>, pool: &Pubkey, mint: &Pubkey) -> Result<u64> {
+    if info.data_is_empty() || *info.owner != TOKEN_PROGRAM_ID {
+        require_keys_eq!(info.key(), get_associated_token_address(pool, mint), OxturnError::BadAccounts);
+        return Ok(0);
+    }
+    let acc = Account::<TokenAccount>::try_from(info)?;
+    require_keys_eq!(acc.owner, *pool, OxturnError::BadAccounts);
+    require_keys_eq!(acc.mint, *mint, OxturnError::BadAccounts);
+    Ok(acc.amount)
+}
+
+/// Validated raw prices for every active catalogue slot (0 for inactive ones).
+fn read_prices(house: &House, feeds: &[AccountInfo]) -> Result<[u64; SLOTS]> {
+    require!(feeds.len() == SLOTS, OxturnError::BadAccounts);
+    let now = Clock::get()?.unix_timestamp;
+    let mut out = [0u64; SLOTS];
+    for i in 0..SLOTS {
+        let e = house.catalogue[i];
+        if !e.active {
+            continue;
+        }
+        let f = &feeds[i];
+        require_keys_eq!(f.key(), e.feed, OxturnError::OracleWrongFeed);
+        let data = f.try_borrow_data()?;
+        let p = oracle::parse_price(f.owner, f.key, &data, now, ORACLE_MAX_AGE_SECS).map_err(|e| match e {
+            oracle::OracleFault::WrongFeed => OxturnError::OracleWrongFeed,
+            oracle::OracleFault::Unverified => OxturnError::OracleUnverified,
+            oracle::OracleFault::Stale => OxturnError::OracleStale,
+            oracle::OracleFault::BadValue => OxturnError::OracleBadValue,
+        })?;
+        out[i] = p.raw;
+    }
+    Ok(out)
+}
+
+// ───────────────────────────── events ─────────────────────────────
+
+#[event]
+pub struct ChippedIn {
+    pub house: Pubkey,
+    pub table_id: u64,
+    pub player: Pubkey,
+    pub amount: u64,
+}
+
+#[event]
+pub struct SeatTaken {
+    pub table: Pubkey,
+    pub id: u64,
+    pub seat: u8,
+    pub player: Pubkey,
+}
+
+#[event]
+pub struct Dealt {
+    pub table: Pubkey,
+    pub id: u64,
+    pub pack_value: u64,
+    pub slabs_value: u64,
+    pub commitment: [u8; 32],
+}
+
+#[event]
+pub struct Picked {
+    pub table: Pubkey,
+    pub id: u64,
+    pub pick_no: u8,
+    pub seat: u8,
+    pub card: u8,
+    pub slot: u8,
+    pub tier: u8,
+    pub amount: u64,
+    pub value: u64,
+    pub was_sealed: bool,
+    pub auto: bool,
+}
+
+#[event]
+pub struct Closed {
+    pub table: Pubkey,
+    pub id: u64,
+    pub seed: [u8; 32],
+    pub salt: [u8; 32],
+}
+
+// ───────────────────────────── accounts ─────────────────────────────
+
+#[derive(Accounts)]
+pub struct InitHouse<'info> {
+    #[account(mut)]
+    pub authority: Signer<'info>,
+    #[account(init, payer = authority, space = 8 + House::INIT_SPACE, seeds = [HOUSE_SEED, authority.key().as_ref()], bump)]
+    pub house: Box<Account<'info, House>>,
+    #[account(init, payer = authority, space = 8 + Pool::INIT_SPACE, seeds = [POOL_SEED, house.key().as_ref()], bump)]
+    pub pool: Box<Account<'info, Pool>>,
+    pub system_program: Program<'info, System>,
+}
+
+#[derive(Accounts)]
+pub struct SetCatalogue<'info> {
+    pub authority: Signer<'info>,
+    #[account(mut, has_one = authority @ OxturnError::NotHouseAuthority)]
+    pub house: Box<Account<'info, House>>,
+}
+
+#[delegate]
+#[derive(Accounts)]
+pub struct DelegatePool<'info> {
+    #[account(mut)]
+    pub authority: Signer<'info>,
+    #[account(has_one = authority @ OxturnError::NotHouseAuthority)]
+    pub house: Box<Account<'info, House>>,
+    /// CHECK: the pool PDA; delegated as-is.
+    #[account(mut, del, seeds = [POOL_SEED, house.key().as_ref()], bump)]
+    pub pool: UncheckedAccount<'info>,
+    /// CHECK: must be the House's private-rollup validator.
+    #[account(address = house.validator @ OxturnError::WrongValidator)]
+    pub validator: UncheckedAccount<'info>,
+}
+
+#[derive(Accounts)]
+pub struct OpenTable<'info> {
+    #[account(mut)]
+    pub authority: Signer<'info>,
+    #[account(mut, has_one = authority @ OxturnError::NotHouseAuthority)]
+    pub house: Box<Account<'info, House>>,
+    #[account(
+        init,
+        payer = authority,
+        space = 8 + Table::INIT_SPACE,
+        seeds = [TABLE_SEED, house.key().as_ref(), &house.tables_created.to_le_bytes()],
+        bump
+    )]
+    pub table: Box<Account<'info, Table>>,
+    #[account(init, payer = authority, space = 8 + Seal::INIT_SPACE, seeds = [SEAL_SEED, table.key().as_ref()], bump)]
+    pub seal: Box<Account<'info, Seal>>,
+    pub system_program: Program<'info, System>,
+}
+
+#[delegate]
+#[derive(Accounts)]
+#[instruction(id: u64)]
+pub struct DelegateTable<'info> {
+    #[account(mut)]
+    pub payer: Signer<'info>,
+    pub house: Box<Account<'info, House>>,
+    /// CHECK: the table PDA; delegated as-is.
+    #[account(mut, del, seeds = [TABLE_SEED, house.key().as_ref(), &id.to_le_bytes()], bump)]
+    pub table: UncheckedAccount<'info>,
+    /// CHECK: the table's seal PDA; delegated as-is.
+    #[account(mut, del, seeds = [SEAL_SEED, table.key().as_ref()], bump)]
+    pub seal: UncheckedAccount<'info>,
+    /// CHECK: must be the House's private-rollup validator, where the seal stays private.
+    #[account(address = house.validator @ OxturnError::WrongValidator)]
+    pub validator: UncheckedAccount<'info>,
+}
+
+#[derive(Accounts)]
+pub struct ChipIn<'info> {
+    pub player: Signer<'info>,
+    pub house: Box<Account<'info, House>>,
+}
+
+#[derive(Accounts)]
+pub struct PoolPermission<'info> {
+    #[account(mut)]
+    pub payer: Signer<'info>,
+    #[account(mut)]
+    pub pool: Box<Account<'info, Pool>>,
+    /// CHECK: checked by the permission program.
+    #[account(mut, seeds = [PERMISSION_SEED, pool.key().as_ref()], bump, seeds::program = PERMISSION_PROGRAM_ID)]
+    pub permission: UncheckedAccount<'info>,
+    /// CHECK: fixed program id.
+    #[account(address = PERMISSION_PROGRAM_ID)]
+    pub permission_program: UncheckedAccount<'info>,
+    /// CHECK: fixed vault id.
+    #[account(mut, address = EPHEMERAL_VAULT_ID)]
+    pub ephemeral_vault: UncheckedAccount<'info>,
+    /// CHECK: fixed program id.
+    #[account(address = MAGIC_PROGRAM_ID)]
+    pub magic_program: UncheckedAccount<'info>,
+}
+
+#[derive(Accounts)]
+pub struct SealPermission<'info> {
+    #[account(mut)]
+    pub payer: Signer<'info>,
+    #[account(mut)]
+    pub table: Box<Account<'info, Table>>,
+    #[account(seeds = [SEAL_SEED, table.key().as_ref()], bump = table.seal_bump)]
+    pub seal: Box<Account<'info, Seal>>,
+    /// CHECK: checked by the permission program.
+    #[account(mut, seeds = [PERMISSION_SEED, seal.key().as_ref()], bump, seeds::program = PERMISSION_PROGRAM_ID)]
+    pub permission: UncheckedAccount<'info>,
+    /// CHECK: fixed program id.
+    #[account(address = PERMISSION_PROGRAM_ID)]
+    pub permission_program: UncheckedAccount<'info>,
+    /// CHECK: fixed vault id.
+    #[account(mut, address = EPHEMERAL_VAULT_ID)]
+    pub ephemeral_vault: UncheckedAccount<'info>,
+    /// CHECK: fixed program id.
+    #[account(address = MAGIC_PROGRAM_ID)]
+    pub magic_program: UncheckedAccount<'info>,
+}
+
+#[vrf]
+#[derive(Accounts)]
+pub struct TakeSeat<'info> {
+    #[account(mut)]
+    pub player: Signer<'info>,
+    pub house: Box<Account<'info, House>>,
+    #[account(mut, has_one = house @ OxturnError::BadAccounts)]
+    pub table: Box<Account<'info, Table>>,
+    #[account(seeds = [SEAL_SEED, table.key().as_ref()], bump = table.seal_bump)]
+    pub seal: Box<Account<'info, Seal>>,
+    /// CHECK: the seal's permission; must exist before money moves in.
+    #[account(seeds = [PERMISSION_SEED, seal.key().as_ref()], bump, seeds::program = PERMISSION_PROGRAM_ID)]
+    pub seal_permission: UncheckedAccount<'info>,
+    #[account(mut, constraint = player_usdc.owner == player.key() && player_usdc.mint == house.usdc_mint @ OxturnError::BadAccounts)]
+    pub player_usdc: Box<Account<'info, TokenAccount>>,
+    #[account(mut, constraint = table_usdc.owner == table.key() && table_usdc.mint == house.usdc_mint @ OxturnError::BadAccounts)]
+    pub table_usdc: Box<Account<'info, TokenAccount>>,
+    /// CHECK: the VRF oracle queue
+    #[account(mut, constraint = oracle_queue.key() == mbvrf::consts::DEFAULT_EPHEMERAL_QUEUE @ OxturnError::BadAccounts)]
+    pub oracle_queue: UncheckedAccount<'info>,
+    pub token_program: Program<'info, Token>,
+}
+
+#[derive(Accounts)]
+pub struct LeaveSeat<'info> {
+    pub player: Signer<'info>,
+    pub house: Box<Account<'info, House>>,
+    #[account(mut, has_one = house @ OxturnError::BadAccounts)]
+    pub table: Box<Account<'info, Table>>,
+    #[account(mut, constraint = player_usdc.owner == player.key() && player_usdc.mint == house.usdc_mint @ OxturnError::BadAccounts)]
+    pub player_usdc: Box<Account<'info, TokenAccount>>,
+    #[account(mut, constraint = table_usdc.owner == table.key() && table_usdc.mint == house.usdc_mint @ OxturnError::BadAccounts)]
+    pub table_usdc: Box<Account<'info, TokenAccount>>,
+    pub token_program: Program<'info, Token>,
+}
+
+#[vrf_callback]
+#[derive(Accounts)]
+pub struct OnRip<'info> {
+    #[account(address = VRF_CALLBACK_IDENTITY)]
+    pub vrf_program_identity: Signer<'info>,
+    #[account(mut)]
+    pub table: Box<Account<'info, Table>>,
+    #[account(mut, seeds = [SEAL_SEED, table.key().as_ref()], bump = table.seal_bump)]
+    pub seal: Box<Account<'info, Seal>>,
+}
+
+#[derive(Accounts)]
+pub struct Deal<'info> {
+    pub payer: Signer<'info>,
+    pub house: Box<Account<'info, House>>,
+    #[account(mut, has_one = house @ OxturnError::BadAccounts)]
+    pub table: Box<Account<'info, Table>>,
+    #[account(mut, seeds = [SEAL_SEED, table.key().as_ref()], bump = table.seal_bump)]
+    pub seal: Box<Account<'info, Seal>>,
+    #[account(mut, seeds = [POOL_SEED, house.key().as_ref()], bump = house.pool_bump)]
+    pub pool: Box<Account<'info, Pool>>,
+    #[account(mut, constraint = table_usdc.owner == table.key() && table_usdc.mint == house.usdc_mint @ OxturnError::BadAccounts)]
+    pub table_usdc: Box<Account<'info, TokenAccount>>,
+    #[account(mut, constraint = house_usdc.owner == house.authority && house_usdc.mint == house.usdc_mint @ OxturnError::BadAccounts)]
+    pub house_usdc: Box<Account<'info, TokenAccount>>,
+    pub token_program: Program<'info, Token>,
+}
+
+#[commit]
+#[derive(Accounts)]
+pub struct PostSeal<'info> {
+    #[account(mut)]
+    pub payer: Signer<'info>,
+    #[account(mut)]
+    pub table: Box<Account<'info, Table>>,
+}
+
+#[derive(Accounts)]
+pub struct Pick<'info> {
+    pub player: Signer<'info>,
+    #[account(mut)]
+    pub table: Box<Account<'info, Table>>,
+    #[account(seeds = [SEAL_SEED, table.key().as_ref()], bump = table.seal_bump)]
+    pub seal: Box<Account<'info, Seal>>,
+}
+
+#[derive(Accounts)]
+pub struct AutoPick<'info> {
+    pub payer: Signer<'info>,
+    #[account(mut)]
+    pub table: Box<Account<'info, Table>>,
+    #[account(seeds = [SEAL_SEED, table.key().as_ref()], bump = table.seal_bump)]
+    pub seal: Box<Account<'info, Seal>>,
+}
+
+#[derive(Accounts)]
+pub struct Deliver<'info> {
+    pub payer: Signer<'info>,
+    pub house: Box<Account<'info, House>>,
+    #[account(mut, has_one = house @ OxturnError::BadAccounts)]
+    pub table: Box<Account<'info, Table>>,
+    #[account(mut, seeds = [POOL_SEED, house.key().as_ref()], bump = house.pool_bump)]
+    pub pool: Box<Account<'info, Pool>>,
+    #[account(mut)]
+    pub pool_ata: Box<Account<'info, TokenAccount>>,
+    #[account(mut)]
+    pub player_ata: Box<Account<'info, TokenAccount>>,
+    pub token_program: Program<'info, Token>,
+}
+
+#[commit]
+#[derive(Accounts)]
+pub struct CloseNight<'info> {
+    #[account(mut)]
+    pub payer: Signer<'info>,
+    #[account(mut)]
+    pub table: Box<Account<'info, Table>>,
+    #[account(seeds = [SEAL_SEED, table.key().as_ref()], bump = table.seal_bump)]
+    pub seal: Box<Account<'info, Seal>>,
+}
+
+#[derive(Accounts)]
+pub struct CancelTable<'info> {
+    pub payer: Signer<'info>,
+    pub house: Box<Account<'info, House>>,
+    #[account(mut, has_one = house @ OxturnError::BadAccounts)]
+    pub table: Box<Account<'info, Table>>,
+    #[account(mut, constraint = table_usdc.owner == table.key() && table_usdc.mint == house.usdc_mint @ OxturnError::BadAccounts)]
+    pub table_usdc: Box<Account<'info, TokenAccount>>,
+    pub token_program: Program<'info, Token>,
+}
