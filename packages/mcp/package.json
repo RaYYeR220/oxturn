@@ -1,0 +1,25 @@
+{
+  "name": "@oxturn/mcp",
+  "version": "0.1.0",
+  "description": "MCP server that lets agents play Oxturn: find a draft night, pay a seat privately, draft, and verify the night",
+  "license": "MIT",
+  "type": "module",
+  "main": "src/index.ts",
+  "bin": { "oxturn-mcp": "src/index.ts" },
+  "scripts": {
+    "start": "tsx src/index.ts",
+    "smoke": "tsx test/smoke.ts",
+    "typecheck": "tsc -p . --noEmit"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@oxturn/sdk": "0.1.0",
+    "@solana/web3.js": "1.98.4",
+    "tsx": "^4.20.0",
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.9.0"
+  }
+}
