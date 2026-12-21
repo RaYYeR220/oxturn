@@ -1,6 +1,6 @@
 # Review Oxturn in five minutes
 
-No wallet, no install, no faucet. Your browser gets a guest key and $100 of test USDC on arrival.
+No wallet, no install, no faucet. Your browser gets a guest key and $100 of test USDC on arrival. Prefer to watch first? The 2:54 demo: https://youtu.be/IwYefVDmvP4
 
 ## 1. Play a night (about two minutes)
 

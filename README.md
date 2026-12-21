@@ -8,7 +8,7 @@ Eight players chip in $20 each to open one $160 pack none of them would buy alon
 Read the slabs and a $20 seat returns **$21.73** on average, **$7.00 more** than grabbing the best face-up card (95% CI $6.78–$7.22, 20,000 simulated nights dealt by the program's own draw).
 <!-- /numbers:headline -->
 
-[Play a night](https://oxturn.vercel.app/lobby) · [Verify any night](https://oxturn.vercel.app/verify) · [How it works](https://oxturn.vercel.app/how) · [For judges: review in five minutes](JUDGES.md) · [A night on mainnet with real money](PROOF-mainnet.md)
+[Watch the demo (2:54)](https://youtu.be/IwYefVDmvP4) · [Play a night](https://oxturn.vercel.app/lobby) · [Verify any night](https://oxturn.vercel.app/verify) · [How it works](https://oxturn.vercel.app/how) · [For judges: review in five minutes](JUDGES.md) · [A night on mainnet with real money](PROOF-mainnet.md)
 
 ![The table room after a night: 24 cards of real tokens, who drafted each one and when, which were slabs, and the Chase](docs/img/table-room.jpg)
 
