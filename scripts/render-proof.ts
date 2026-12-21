@@ -6,14 +6,16 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { CATALOGUE, MAGICBLOCK, NETWORK, TIER_NAME, verifyNight } from "@oxturn/sdk";
-import { ROOT, client } from "./lib.ts";
+import { CATALOGUE, MAGICBLOCK, TIER_NAME, verifyNight } from "@oxturn/sdk";
+import { NET, NET_NAME, ROOT, client } from "./lib.ts";
 
-const e2e = JSON.parse(fs.readFileSync(path.join(ROOT, "results/e2e-latest.json"), "utf8"));
+const MAIN = NET_NAME === "mainnet";
+const e2e = JSON.parse(fs.readFileSync(path.join(ROOT, MAIN ? "results/e2e-mainnet.json" : "results/e2e-latest.json"), "utf8"));
+const CL = MAIN ? "" : "?cluster=devnet";
 const ox = client();
-const sol = (sig: string) => `[${sig.slice(0, 8)}…](https://explorer.solana.com/tx/${sig}?cluster=devnet)`;
-const acc = (a: string) => `[\`${a}\`](https://explorer.solana.com/address/${a}?cluster=devnet)`;
-const tee = encodeURIComponent(NETWORK.teeRpc);
+const sol = (sig: string) => `[${sig.slice(0, 8)}…](https://explorer.solana.com/tx/${sig}${CL})`;
+const acc = (a: string) => `[\`${a}\`](https://explorer.solana.com/address/${a}${CL})`;
+const tee = encodeURIComponent(NET.teeRpc);
 const roll = (sig: string) => `[${sig.slice(0, 8)}…](https://explorer.solana.com/tx/${sig}?cluster=custom&customUrl=${tee})`;
 
 const id: number = e2e.table.id;
@@ -22,9 +24,11 @@ const v = r.view;
 const usd = (m: bigint | string) => `$${(Number(m) / 1e6).toFixed(2)}`;
 
 const lines: string[] = [];
-lines.push(`# Proof`, ``);
-lines.push(`Every line links to the chain. The reference night is table ${id} on devnet, played end to end by \`scripts/e2e.ts\` on ${e2e.finishedAt?.slice(0, 10)}; re-run \`npx tsx packages/cli/src/main.ts verify ${id}\` to check it yourself.`, ``);
-lines.push(`Links marked *rollup* point at MagicBlock's private rollup (\`${NETWORK.teeRpc}\`). It shows outsiders only what each account's permission allows, so some of them open redacted — that is the privacy working.`, ``);
+lines.push(MAIN ? `# Proof — mainnet` : `# Proof`, ``);
+lines.push(MAIN
+  ? `A proof night on Solana mainnet with real money: table ${id}, eight seats at $0.25 in real USDC, a pack of real tokens (cbBTC, Wormhole ETH, BONK, JUP), played end to end by \`NETWORK=mainnet scripts/e2e.ts\` on ${e2e.finishedAt?.slice(0, 10)}. Same program, same address as on devnet. The devnet reference night is in [PROOF.md](PROOF.md).`
+  : `Every line links to the chain. The reference night is table ${id} on devnet, played end to end by \`scripts/e2e.ts\` on ${e2e.finishedAt?.slice(0, 10)}; re-run \`npx tsx packages/cli/src/main.ts verify ${id}\` to check it yourself. A proof night with real money on mainnet is in [PROOF-mainnet.md](PROOF-mainnet.md).`, ``);
+lines.push(`Links marked *rollup* point at MagicBlock's private rollup (\`${NET.teeRpc}\`). It shows outsiders only what each account's permission allows, so some of them open redacted — that is the privacy working.`, ``);
 lines.push(`## Deployment`, ``);
 lines.push(`- Program: ${acc(ox.programId.toBase58())}`);
 lines.push(`- House (PDA): ${acc(ox.house.toBase58())} · authority / fee payer ${acc(ox.houseAuthority.toBase58())}`);
@@ -53,9 +57,9 @@ for (const p of e2e.picks) {
 lines.push(``, `### Checks from public data`, ``);
 for (const c of r.checks) lines.push(`- ${c.ok ? "✓" : "✗"} ${c.name} — ${c.detail}`);
 lines.push(``, `### Refused`, ``);
-for (const x of e2e.refusals) lines.push(`- ${x.ok ? "✓" : "✗"} ${x.case} → \`${x.expected}\``);
+for (const x of e2e.refusals) lines.push(`- ${x.ok ? "✓" : x.refused ? "✓ (refused earlier)" : "✗"} ${x.case} → \`${x.expected}\`${x.note ? ` — ${x.note}` : ""}`);
 lines.push(``, `### Privacy`, ``);
 lines.push(`- Seal readable by an outsider: ${e2e.sealHiddenFromOutsiders ? "no" : "yes"}.`);
 lines.push(`- An outsider reading a player's private token balance sees: \`${e2e.outsiderSeesHolding}\`.`);
-fs.writeFileSync(path.join(ROOT, "PROOF.md"), lines.join("\n") + "\n");
-console.log("wrote PROOF.md for table", id, r.ok ? "(verified)" : "(NOT verified)");
+fs.writeFileSync(path.join(ROOT, MAIN ? "PROOF-mainnet.md" : "PROOF.md"), lines.join("\n") + "\n");
+console.log(`wrote ${MAIN ? "PROOF-mainnet.md" : "PROOF.md"} for table`, id, r.ok ? "(verified)" : "(NOT verified)");

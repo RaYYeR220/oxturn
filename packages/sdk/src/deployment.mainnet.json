@@ -1,0 +1,21 @@
+{
+  "network": "mainnet",
+  "programId": "9XM2nKvwWNDwc6SDqLjcTiNhrjMtQSeLieoEGJ1mKqxB",
+  "houseAuthority": "MxkbjWpF3RRrk1yaAUjwqCLQpGz8ewTJu65WnWsnJt6",
+  "house": "8ZnooxHPCF6HCYN5YPvdHD4etcoCrZFJgQdDJNTDZMcF",
+  "usdcMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+  "mints": [
+    "11111111111111111111111111111111",
+    "cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij",
+    "7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs",
+    "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+    "11111111111111111111111111111111",
+    "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111"
+  ],
+  "feeVaultOwner": "9pF4NJH4TdJG5V6p2JBT17T9BthfrmiRZAaJ8Th885Eu",
+  "feeVault": "2pzD96iiNEADNRzXHggmHxodNbY8zaQKgEvWnBjAeip3"
+}

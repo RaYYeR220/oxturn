@@ -8,7 +8,7 @@ Eight players chip in $20 each to open one $160 pack none of them would buy alon
 Read the slabs and a $20 seat returns **$21.73** on average, **$7.00 more** than grabbing the best face-up card (95% CI $6.78–$7.22, 20,000 simulated nights dealt by the program's own draw).
 <!-- /numbers:headline -->
 
-[Play a night](https://oxturn.vercel.app/lobby) · [Verify any night](https://oxturn.vercel.app/verify) · [How it works](https://oxturn.vercel.app/how) · [For judges: review in five minutes](JUDGES.md)
+[Play a night](https://oxturn.vercel.app/lobby) · [Verify any night](https://oxturn.vercel.app/verify) · [How it works](https://oxturn.vercel.app/how) · [For judges: review in five minutes](JUDGES.md) · [A night on mainnet with real money](PROOF-mainnet.md)
 
 ![The table room after a night: 24 cards of real tokens, who drafted each one and when, which were slabs, and the Chase](docs/img/table-room.jpg)
 
@@ -178,7 +178,7 @@ Builds: `cargo build-sbf --arch v3` — devnet and mainnet accept SBPF v3 progra
 
 ## Honest limits
 
-- **Devnet tokens are twins.** On devnet the cards are test mints priced by the real oracle feeds. See [MOCKS.md](MOCKS.md) for exactly what is real and what is simulated.
+- **The public app runs on devnet.** There the cards are test mints priced by the real oracle feeds, so anyone can play for free. Mainnet runs the same program with real USDC and real tokens; it has had one proof night so far (four tokens in the catalogue, $0.25 seats), and it has no free welcome money. See [MOCKS.md](MOCKS.md) for exactly what is real and what is simulated.
 - **Seat position matters.** If every seat reads the slabs perfectly, the slabs go early and seats 7–8 almost never see the Chase (0.7% and 0%); the best and worst draft positions differ by $6.29 on average. The seat order is drawn by VRF, so every seat has the same chance at every position — fair before the rip, not after.
 - **The draft doesn't raise your average.** A seat returns 92% of what it paid on average, same as a solo pack. What changes is what your choices are worth.
 - **Trust in the enclave.** Slab secrecy rests on the MagicBlock private rollup's Intel TDX enclave. The commitment posted before the draft lets anyone check the slabs never changed, but not that nobody peeked.
@@ -187,13 +187,16 @@ Builds: `cargo build-sbf --arch v3` — devnet and mainnet accept SBPF v3 progra
 
 ## Addresses
 
-| | Devnet |
-|---|---|
-| Program | `9XM2nKvwWNDwc6SDqLjcTiNhrjMtQSeLieoEGJ1mKqxB` |
-| House (PDA) | `8ZnooxHPCF6HCYN5YPvdHD4etcoCrZFJgQdDJNTDZMcF` |
-| House authority / fee payer | `MxkbjWpF3RRrk1yaAUjwqCLQpGz8ewTJu65WnWsnJt6` |
-| Fee vault (USDC token account) | `FTZ8jm1edvD6z7fLszMiQUeCDN1KAfTVZAhqMzY87Zw5` |
-| Private rollup validator | `MTEWGuqxUpYZGFJQcp8tLN7x5v9BSeoFHYWQQ3n3xzo` |
+The same program, at the same address, runs on devnet (where anyone can play for free) and on mainnet, where a proof night ran with real money: eight seats at $0.25 in real USDC, a pack of real tokens (cbBTC, Wormhole ETH, BONK, JUP) — [PROOF-mainnet.md](PROOF-mainnet.md).
+
+| | Devnet | Mainnet |
+|---|---|---|
+| Program | `9XM2nKvwWNDwc6SDqLjcTiNhrjMtQSeLieoEGJ1mKqxB` | same |
+| House (PDA) | `8ZnooxHPCF6HCYN5YPvdHD4etcoCrZFJgQdDJNTDZMcF` | same |
+| House authority / fee payer | `MxkbjWpF3RRrk1yaAUjwqCLQpGz8ewTJu65WnWsnJt6` | same |
+| Fee vault owner | `9pF4NJH4TdJG5V6p2JBT17T9BthfrmiRZAaJ8Th885Eu` | same |
+| Fee vault (USDC token account) | `FTZ8jm1edvD6z7fLszMiQUeCDN1KAfTVZAhqMzY87Zw5` (test USDC) | `2pzD96iiNEADNRzXHggmHxodNbY8zaQKgEvWnBjAeip3` (USDC) |
+| Private rollup validator | `MTEWGuqxUpYZGFJQcp8tLN7x5v9BSeoFHYWQQ3n3xzo` | same (`mainnet-tee.magicblock.app`) |
 
 ## License
 

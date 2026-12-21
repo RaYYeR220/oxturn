@@ -1,0 +1,518 @@
+{
+  "network": "mainnet",
+  "program": "9XM2nKvwWNDwc6SDqLjcTiNhrjMtQSeLieoEGJ1mKqxB",
+  "startedAt": "2026-12-21T22:47:44.814Z",
+  "table": {
+    "id": 0,
+    "address": "BTwo3iS2qauuxZDYsrsACogeQ1rWjqeuXzucEcnZoQ1b"
+  },
+  "seats": [
+    {
+      "deposit": 4651,
+      "arrive": 717,
+      "seat": 475,
+      "depositSig": "3GmnvxmcJWBauY5D99s919diMeEMjQHMzJ5UW98svyqyUgbfq2xjg1AUh38FMVVQQnNNuo8QpRFuD1rPBob8Xgy3",
+      "seatSig": "392a9YfHG7pYECdfK1L9FhXzfyqnRFWFwzRbUZW6GyVHBF66NyMxEcf1YZ72ivNrA2GtVSrtzbpsyMtGxc6tsndg"
+    },
+    {
+      "deposit": 868,
+      "arrive": 223,
+      "seat": 471,
+      "depositSig": "5ViogfxgT9gVGsyWKXYmXm6jmXbEtTK4nEgzeAdM6ohu7bqNTzcZZngyB1M39AtHiLoxYxuh664nZndpRNF88M8N",
+      "seatSig": "V6RsNW5745DNncPmWt9np1Pt3gWaQ87TUY1yWZvicbyBg4Xyx5WFiFUTLW5v1KvAwQxV7po3NaF2dsRT5YEn6KF"
+    },
+    {
+      "deposit": 423,
+      "arrive": 220,
+      "seat": 468,
+      "depositSig": "3DCLmzGXbXiZCAf9ke3TYXFZvLwUMEUg2mvB2ig4jQp8wJXShxnb92aTzZBRPdg1LY7wYipBcxZxLnhvEiJHMPLb",
+      "seatSig": "Cwb8rbyHizFT5xF4ohEEjys3jbXuLXfVsA7VWbo9TPUtQirbZMsrGqYWd17EusjuzTNWMnJPVRMZFkjn1wdK2CS"
+    },
+    {
+      "deposit": 4687,
+      "arrive": 714,
+      "seat": 474,
+      "depositSig": "5Q9ByeEEjwHuLfv1P7BMeNKvLJzmdxtxdNizuSuyaY2vjF8JF81SXiioFYrUDNHhwUA8zRJcKGqWdhC2qn2Ggnu7",
+      "seatSig": "65dFLvVGmqfhCjKnkhgJrxQW6oMUsgDeBKtoi5pNVo2o8nc3BqMw6mPCqcdnyYHNkrWyDyw3ML7WW667jjCvashM"
+    },
+    {
+      "deposit": 522,
+      "arrive": 221,
+      "seat": 457,
+      "depositSig": "j7P6Hw5fKwosm7jEHbJ2B5bpJmngFs3BxjGJJXfdnqkFBwjwLbei2wj7EAgmsjzhXcCAo8r1xfVcXHNr1AZtmpK",
+      "seatSig": "5C98zvoTh6G2VGqwBDNRBHWcDqX9BaNTafgEEH1hRDemZQxEM8TGfTt3iP5Ern8yWG3e8Kz9BfHF92uPmynSezRN"
+    },
+    {
+      "deposit": 4659,
+      "arrive": 721,
+      "seat": 462,
+      "depositSig": "34MretXx9StGjR1aFjfwTBtDC9vgsz3Bd7zAQC5aUH8sDf491Vtiye6d3CV1iCTuFRTxhWXPSger7n1V3sMnGFNb",
+      "seatSig": "4NFXToAWnuxZt2DJL7E8E8U83XsQmYvFZUv8jhcMBbd79MTXozXzAnYbVK3uRLWzLpf9AYmcAJcr5aKa5TBsAuLh"
+    },
+    {
+      "deposit": 519,
+      "arrive": 226,
+      "seat": 464,
+      "depositSig": "5CuzVrckPSKTmrifTyTMQZGtarN7aPMqnUJcPps5Eb3ZD9y6nggow4NPRme91ZCmE5XA9UpiTF9QyWKG6qfeqACr",
+      "seatSig": "5m4xfUSP58KaVSYBso8y8UkQMEUUNy56Qctt8PWbv2hhKs7jnnP5rK1CT93MASKtkdzSoK6vmYqpDm14dtrRDMsj"
+    },
+    {
+      "deposit": 424,
+      "arrive": 230,
+      "seat": 463,
+      "depositSig": "4a1Hbgcic3VhYJceJ1Qir8r3ijEVFNX2TJt6dXd58uK2NLNFPVDQ5zAPFkzhFBG78Pc7ST2ibTxhb9kQB7RYeKhw",
+      "seatSig": "4LybedYpeGdNwFGaEuVHgPKtdu1QvBQFZAYqS87WGY8vZQmvCzQenE5GQGduGGo8i7obgspbFdPxfwohV1C8Rnot"
+    }
+  ],
+  "feeVault": {
+    "address": "2pzD96iiNEADNRzXHggmHxodNbY8zaQKgEvWnBjAeip3",
+    "collected": "50000"
+  },
+  "sealHiddenFromOutsiders": true,
+  "deal": {
+    "dealSig": "4uqRY4jhNCKbLg5EHahEF4XZpHepcmTwd7A1WAsWQSWdK1rz9RtgeEEkho8nxdcuB3CxQ3vfLqVNDgzwg1G9HyZF",
+    "postSig": "5ysbZu5JTmVVkBNJ6Yb3LdZ5hGwCSTiwBNux7aHCwQ66QKwRAbM6UYKiiid6ssvZym1djXGzBgaCQdm7GHf2pJqX",
+    "armSig": "63dWGwMr6jYgVA45j9ejj9xbadv3NawVxWhpmS7SqnJscrPtCeiMhSWrPxkW2KvireLeo17hgMvzrPwd837FDkVf",
+    "crank": "E81735QKDCbQqQPC1YFQdrLQWqZmURGDAEXB4rrN7wVj",
+    "packValue": "1838672",
+    "slabsValue": "894002",
+    "order": [
+      1,
+      5,
+      0,
+      6,
+      4,
+      7,
+      3,
+      2
+    ]
+  },
+  "referee": {
+    "pick": 5,
+    "autoPicks": 1,
+    "slotsLateAtMost": 205,
+    "seenMsAfterDeadline": 445
+  },
+  "picks": [
+    {
+      "k": 0,
+      "seat": 1,
+      "card": 16,
+      "auto": false,
+      "ms": 448,
+      "sig": "35Dj4pBtCJ2z4qHB9dnh3Xc2Tzov87FJzaHBSyYubZSbShDNhvM4VDHR2iUWKRz25yTRVGMkeA6G13HdYXaMdLkS",
+      "sealed": false,
+      "tier": 1,
+      "value": "110941"
+    },
+    {
+      "k": 1,
+      "seat": 5,
+      "card": 12,
+      "auto": false,
+      "ms": 447,
+      "sig": "3oWSzccyNQLYg7Cu852FhtjhGUnsw5fumWDnoFeVCQgzmLvVtaKSbpKbdyTVPSD27SD6nX3s7n7uQGosSL6wHNNP",
+      "sealed": false,
+      "tier": 1,
+      "value": "110468"
+    },
+    {
+      "k": 2,
+      "seat": 0,
+      "card": 0,
+      "auto": false,
+      "ms": 444,
+      "sig": "5H9dMsfpicC5gVCMR48C1PTppGeKgQGfVHHLmgshYaUJqN2FJJSW1vcHfSxvhZLiGYKo3DHuqoi7AvEVfbDUKMSN",
+      "sealed": true,
+      "tier": 1,
+      "value": "97773"
+    },
+    {
+      "k": 3,
+      "seat": 6,
+      "card": 2,
+      "auto": false,
+      "ms": 446,
+      "sig": "3935hxLh2FdTfQ7MeDnzkcHQetqcy4ZjsSdse6WHr6hgeemBfap7nno8avSDHzh777SxCiTHQqcxcxVX3mUYPK21",
+      "sealed": true,
+      "tier": 0,
+      "value": "39439"
+    },
+    {
+      "k": 4,
+      "seat": 4,
+      "card": 4,
+      "auto": false,
+      "ms": 441,
+      "sig": "5U6HmptWzLAMr1SfxKhbeagiqcAFuEe7YBi3n8SyNK1y37h8Nwr1cgTbogYMcYjS9aaioTBmDHdnZZqS5wJztJmC",
+      "sealed": true,
+      "tier": 2,
+      "value": "551551"
+    },
+    {
+      "k": 5,
+      "seat": 7,
+      "card": 22,
+      "auto": true,
+      "ms": 445,
+      "sig": "by the referee crank",
+      "sealed": false,
+      "tier": 1,
+      "value": "103442"
+    },
+    {
+      "k": 6,
+      "seat": 3,
+      "card": 1,
+      "auto": false,
+      "ms": 451,
+      "sig": "emsUHK2yMuAHSdq7GC4vGTu9E86yNZ1Le9ZpHKt7Ux2koX7XgjqUEPcakFjMnVK8EkgdNxEk8narNzxWc231VAL",
+      "sealed": false,
+      "tier": 0,
+      "value": "52541"
+    },
+    {
+      "k": 7,
+      "seat": 2,
+      "card": 10,
+      "auto": false,
+      "ms": 443,
+      "sig": "2P9PUwuwsF6m73AZJZUX1jjv5nAuRhD7mv6ZTsVLbo2gJCQQ8rCAfiwASdEY7RSULo8UAQAqhieExp4rBURdwhXo",
+      "sealed": true,
+      "tier": 1,
+      "value": "129274"
+    },
+    {
+      "k": 8,
+      "seat": 2,
+      "card": 13,
+      "auto": false,
+      "ms": 448,
+      "sig": "4AKqJWJWfDnFoLHXdhPSePJx35eMPojCsXMVU6PtYuiVxU178evgkBnCvEixC8cQswFiS3MmMvcpRKj2sTyRBsG6",
+      "sealed": true,
+      "tier": 0,
+      "value": "44346"
+    },
+    {
+      "k": 9,
+      "seat": 3,
+      "card": 21,
+      "auto": false,
+      "ms": 447,
+      "sig": "44NvPfoK37fcSfW3HwtRWSkBzpw5n8SfRHu5TPthM3iF7THyKt1ssSPg6p9PGHDcYQMchf73seoKuqr6iAnpeo59",
+      "sealed": false,
+      "tier": 0,
+      "value": "48462"
+    },
+    {
+      "k": 10,
+      "seat": 7,
+      "card": 9,
+      "auto": false,
+      "ms": 442,
+      "sig": "3M3tw2Xwg6Hi7f6kMVJvGy2Z4zCQdQjoxV4BLVVnzEwiZ5zFxD77UQ99UwX7Vdfs6FcyRvXpXPwUcx2kywoUG2tE",
+      "sealed": false,
+      "tier": 0,
+      "value": "47600"
+    },
+    {
+      "k": 11,
+      "seat": 4,
+      "card": 14,
+      "auto": false,
+      "ms": 442,
+      "sig": "ZANxSgBE38vmRPUoxr4dz3tU9sNneAac6RSjQ2mR7g8LRsB5suJwcCn1dNgYaY97sT9TuYooyogXZix8J3C5UgN",
+      "sealed": true,
+      "tier": 0,
+      "value": "31619"
+    },
+    {
+      "k": 12,
+      "seat": 6,
+      "card": 8,
+      "auto": false,
+      "ms": 447,
+      "sig": "3m7TjFtZPCYexaTejTcSWYDe1JXRzzvAiaLfFNxDMwnBDaTijGeADLz3FcLqcqSE3YVLdBAmsmchRYjRHirFSdFb",
+      "sealed": false,
+      "tier": 0,
+      "value": "45578"
+    },
+    {
+      "k": 13,
+      "seat": 0,
+      "card": 20,
+      "auto": false,
+      "ms": 458,
+      "sig": "4mWcUWxXVnWrrQah77w2BhvDe4gE3AngxdkxyQV79CG9Upn2PEJ7ZcmZMon1QHZ3u2HMqtJdU6NHtXmBqb4p7ZL2",
+      "sealed": false,
+      "tier": 0,
+      "value": "44799"
+    },
+    {
+      "k": 14,
+      "seat": 5,
+      "card": 19,
+      "auto": false,
+      "ms": 447,
+      "sig": "22rBWK2KF29xB7gnJq9GEeuJiimtPzb517WEdtHw6RDi2rN46kYxTJeTTKabtYHxjV2D6AjYThbX3rEu7HjtgRhL",
+      "sealed": false,
+      "tier": 0,
+      "value": "44196"
+    },
+    {
+      "k": 15,
+      "seat": 1,
+      "card": 7,
+      "auto": false,
+      "ms": 446,
+      "sig": "4yES7SAeg8zpFYviFcHVD7zxqWyjYcXdENEgabWSnjFJcXeUi8AY2XXDW2TQwnqUZ955ULhkXR7ToLUscWPRLWTM",
+      "sealed": false,
+      "tier": 0,
+      "value": "42843"
+    },
+    {
+      "k": 16,
+      "seat": 1,
+      "card": 23,
+      "auto": false,
+      "ms": 447,
+      "sig": "46r36i5tRevBaAmyrV595kNoxqYe3i8PdN7EpPDii3YvfyCz9WiEWfTu4mv1LLgnmNHtBCQxAcvxJnMPcdDi1JvS",
+      "sealed": false,
+      "tier": 0,
+      "value": "39929"
+    },
+    {
+      "k": 17,
+      "seat": 5,
+      "card": 11,
+      "auto": false,
+      "ms": 815,
+      "sig": "3WNnSaUD1znjMnrb3ZMM7JCnTKRPLmSuz9PnULRuaRZukfBYzkKsS9BRR3ZCpvVn5gvBKWKBkFbfbDY1GcazP5ep",
+      "sealed": false,
+      "tier": 0,
+      "value": "39158"
+    },
+    {
+      "k": 18,
+      "seat": 0,
+      "card": 5,
+      "auto": false,
+      "ms": 443,
+      "sig": "5pD2KjkfSQVfFWu8Mvaok2woxW5g9QPcmbp81zdcUYEVKNsUPNjm8pDAUSDNF9HG9UBCSidti49GDNHXFZohoBvp",
+      "sealed": false,
+      "tier": 0,
+      "value": "38368"
+    },
+    {
+      "k": 19,
+      "seat": 6,
+      "card": 3,
+      "auto": false,
+      "ms": 442,
+      "sig": "4P8gsrBFBG5mdevLtCX2bKCAq4cNcKP3uEoGQQx5T1jXxjtisiF8XmUxv4ox2X8qpn9kRa83mfop6311rsb6y9W6",
+      "sealed": false,
+      "tier": 0,
+      "value": "37882"
+    },
+    {
+      "k": 20,
+      "seat": 4,
+      "card": 15,
+      "auto": false,
+      "ms": 442,
+      "sig": "3iwKMDX4RQ1SikjpJxygtYmnSU5CoRkMLSXYeeh42ormrY39E5dWaQtzDWCibVpSKURjJeUv2XBvcakq8GJTQ6w4",
+      "sealed": false,
+      "tier": 0,
+      "value": "36481"
+    },
+    {
+      "k": 21,
+      "seat": 7,
+      "card": 18,
+      "auto": false,
+      "ms": 446,
+      "sig": "RPCPSJKLB8sk8B4QpbixJfH8MsRZghxrRS6SjEiNZofuFiRrf3jowdZBoWWZsfon8NdVPwVtDQPWXzpTmaYZBTo",
+      "sealed": false,
+      "tier": 0,
+      "value": "34834"
+    },
+    {
+      "k": 22,
+      "seat": 3,
+      "card": 6,
+      "auto": false,
+      "ms": 446,
+      "sig": "3qZbs2KpUsNQUvVPeaQcgiSKQLx96XQUgBxKR4k5gtgmXG7QcmC26jZysr21wkkzGCWXtdK9Vo9NSn5GmmvDvcqK",
+      "sealed": false,
+      "tier": 0,
+      "value": "34087"
+    },
+    {
+      "k": 23,
+      "seat": 2,
+      "card": 17,
+      "auto": false,
+      "ms": 448,
+      "sig": "2sWtuoHCdZcbjVsnomv1gBpWUMkH2nMK1Gni6qKUmy96jp9rVjjBQru5WniNhpnCqPidLTuLsP8wnXuranJ8yExf",
+      "sealed": false,
+      "tier": 0,
+      "value": "33061"
+    }
+  ],
+  "slabOpens": [
+    {
+      "card": 0,
+      "ms": 441,
+      "slotsAfterPick": 89
+    },
+    {
+      "card": 2,
+      "ms": 446,
+      "slotsAfterPick": 89
+    },
+    {
+      "card": 4,
+      "ms": 442,
+      "slotsAfterPick": 88
+    },
+    {
+      "card": 10,
+      "ms": 451,
+      "slotsAfterPick": 90
+    },
+    {
+      "card": 13,
+      "ms": 451,
+      "slotsAfterPick": 90
+    },
+    {
+      "card": 14,
+      "ms": 470,
+      "slotsAfterPick": 93
+    }
+  ],
+  "verify": {
+    "sameCards": true,
+    "sameOrder": true,
+    "saltOk": true,
+    "commitmentOk": true,
+    "closeSig": "39m11wnLSYqJvnhre9oNK3EB4NVbFonE4jYDucaMiMT2vpB5QwF5xmDjZL9ji9tufQ1e1NVMNjSZ2sQtRrhzvLwC"
+  },
+  "holdings": {
+    "B5Xb9G5zgP4NTBx5ij9VVJTrzAWrRXZxiy93D5VKgA33": [
+      "ETH:0.00009158",
+      "ETH:0.00009158",
+      "BONK:23437.09128"
+    ],
+    "GWvthDadmvHNeEsYMCYzFukcc1hqUgz2SfnJSxkP9CnS": [
+      "BTC:0.00000341",
+      "BTC:0.00000341",
+      "ETH:0.00002686"
+    ],
+    "FybaTnQsZ71NCvBCtCXt5Asaypn2rgPTBA5MQJ7KSF7w": [
+      "BONK:90830.23802",
+      "BONK:90830.23802",
+      "ETH:0.00002224"
+    ],
+    "97x1ocxjEe7e1EfG6AiY42RUhAZRgmNELXh9cNxHSpEJ": [
+      "BONK:27487.31362",
+      "ETH:0.00005553",
+      "ETH:0.00005553"
+    ],
+    "BRtXeHphLtN3zF7ShHnRPmKzCR5amgDwQRGzognaKu6M": [
+      "BTC:0.00001223",
+      "ETH:0.00002127",
+      "JUP:0.194449"
+    ],
+    "FvXyjgcBEw57rC3gh6EKFhCtpxavdLov8G4ME7pxrZU": [
+      "BONK:20486.00575",
+      "ETH:0.00007431",
+      "BTC:0.00000098"
+    ],
+    "8oYjZyPXk2vPKh2n18ZXMRxNGfBquB4YPMsHVFv7uSFx": [
+      "ETH:0.00005719",
+      "BTC:0.00000084",
+      "ETH:0.00005719"
+    ],
+    "4o6iDzBXCWGXqU5syPAcdDfgMyVYbj7LEhc2xrrmV3Qt": [
+      "ETH:0.00003202",
+      "BONK:18223.90792",
+      "JUP:0.551352"
+    ]
+  },
+  "outsiderSeesHolding": "0",
+  "refusals": [
+    {
+      "case": "same player takes a second seat",
+      "expected": "AlreadySeated",
+      "got": "AlreadySeated",
+      "ok": true
+    },
+    {
+      "case": "pick before the deal",
+      "expected": "WrongStatus",
+      "got": "WrongStatus",
+      "ok": true
+    },
+    {
+      "case": "calling the referee directly (not from its crank)",
+      "expected": "IncorrectAuthority",
+      "got": "IncorrectAuthority",
+      "ok": true
+    },
+    {
+      "case": "pick out of turn",
+      "expected": "NotYourPick",
+      "got": "NotYourPick",
+      "ok": true
+    },
+    {
+      "case": "auto-pick while the clock runs",
+      "expected": "ClockRunning",
+      "got": "ClockRunning",
+      "ok": true
+    },
+    {
+      "case": "pick a card already taken",
+      "expected": "CardTaken",
+      "got": "CardTaken",
+      "ok": true
+    },
+    {
+      "case": "open a slab in the pick's own slot",
+      "expected": "RevealTooSoon",
+      "got": "RevealTooSoon",
+      "ok": true
+    },
+    {
+      "case": "deliver an unopened slab",
+      "expected": "SlabNotOpen",
+      "got": "pick+deliver failed: {\"InstructionError\":[1,{\"Custom\":3012}]}  ",
+      "ok": false,
+      "note": "Refused, but by an earlier check: custom error 3012 (AccountNotInitialized) because the attacker had no rollup token account for that mint yet, so the program stopped before reaching SlabNotOpen. On devnet, where the account existed, the same attempt returns SlabNotOpen (results/e2e-latest.json).",
+      "refused": true
+    },
+    {
+      "case": "manual timed-out pick inside the referee's grace",
+      "expected": "ClockRunning",
+      "got": "ClockRunning",
+      "ok": true
+    },
+    {
+      "case": "close before delivery",
+      "expected": "NotDelivered",
+      "got": "NotDelivered",
+      "ok": true
+    },
+    {
+      "case": "deliver twice",
+      "expected": "AlreadyDelivered",
+      "got": "AlreadyDelivered",
+      "ok": true
+    }
+  ],
+  "ok": false,
+  "finishedAt": "2026-12-21T22:49:49.420Z",
+  "allAttemptsRefused": true,
+  "matchedExpectedError": "10/11"
+}

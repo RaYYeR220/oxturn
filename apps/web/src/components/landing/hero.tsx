@@ -69,7 +69,7 @@ export function Hero() {
           </div>
           <p className="lp-proof">
             <i aria-hidden="true" />
-            Live on Solana devnet · sealed by MagicBlock VRF in a private rollup
+            Live on Solana devnet and mainnet · sealed by MagicBlock VRF in a private rollup
           </p>
         </div>
 

@@ -1,6 +1,6 @@
 # Proof
 
-Every line links to the chain. The reference night is table 1 on devnet, played end to end by `scripts/e2e.ts` on 2026-12-20; re-run `npx tsx packages/cli/src/main.ts verify 1` to check it yourself.
+Every line links to the chain. The reference night is table 1 on devnet, played end to end by `scripts/e2e.ts` on 2026-12-20; re-run `npx tsx packages/cli/src/main.ts verify 1` to check it yourself. A proof night with real money on mainnet is in [PROOF-mainnet.md](PROOF-mainnet.md).
 
 Links marked *rollup* point at MagicBlock's private rollup (`https://devnet-tee.magicblock.app`). It shows outsiders only what each account's permission allows, so some of them open redacted — that is the privacy working.
 

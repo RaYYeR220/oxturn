@@ -14,24 +14,14 @@ import { delegateSpl, ensureMagicAtaDestinationIx } from "@magicblock-labs/ephem
 import fs from "node:fs";
 import { CATALOGUE, Oxturn, PROGRAM_ID, sendAndConfirm, type Deployment } from "@oxturn/sdk";
 import { DEPLOYMENT_FILE, NET, NET_NAME, baseConnection, er, loadKeypair, log, sendBase, sleep } from "./lib.ts";
+import { MAINNET_MINTS } from "./mainnet-catalogue.ts";
 
 if (NET_NAME !== "mainnet") throw new Error("run with NETWORK=mainnet");
 
-export const MAINNET_MINTS: Record<string, string | null> = {
-  SOL: null,
-  BTC: "cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij",
-  ETH: "7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs",
-  BONK: "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
-  WIF: "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
-  JUP: "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
-  JTO: "jtojtomepa8beP8AuQc6eXt5FriJwfFMwQx2v2f9mCL",
-  PYTH: "HZ1JovNiVvGrGNiiYvEozEVgZ58xaU3RKwX8eACQBCt3",
-  RAY: "4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R",
-  POPCAT: "7GCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr",
-};
+
 const USDC = new PublicKey("EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v");
 /** House's own rollup USDC: welcomes come out of it and seat money lands in it. */
-const USDC_IN_ROLLUP = BigInt(process.env.USDC_IN_ROLLUP ?? 1_000_000);
+const USDC_IN_ROLLUP = BigInt(process.env.USDC_IN_ROLLUP ?? 100_000);
 
 const base = baseConnection();
 const house = loadKeypair("keys/house.json");

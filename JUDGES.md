@@ -26,9 +26,11 @@ No wallet, no install, no faucet. Your browser gets a guest key and $100 of test
 
 ## 3. Addresses for the on-chain check
 
+The same addresses are active on devnet and mainnet (a proof night with real money: [PROOF-mainnet.md](PROOF-mainnet.md)).
+
 - Program: `9XM2nKvwWNDwc6SDqLjcTiNhrjMtQSeLieoEGJ1mKqxB` — delegations, VRF requests, private payments (each seat payment carries a `chip_in` instruction of this program).
 - Relayer / fee payer: `MxkbjWpF3RRrk1yaAUjwqCLQpGz8ewTJu65WnWsnJt6` — co-signs every seat's private payment and every withdrawal.
-- Fee vault (`platformFeeAccount`, USDC token account): `FTZ8jm1edvD6z7fLszMiQUeCDN1KAfTVZAhqMzY87Zw5` — every seat pays 2.5% into it.
+- Fee vault owner: `9pF4NJH4TdJG5V6p2JBT17T9BthfrmiRZAaJ8Th885Eu` — owns the `platformFeeAccount` on both networks (devnet `FTZ8jm1edvD6z7fLszMiQUeCDN1KAfTVZAhqMzY87Zw5`, mainnet USDC `2pzD96iiNEADNRzXHggmHxodNbY8zaQKgEvWnBjAeip3`); every seat pays 2.5% into it.
 
 ## 4. Where the code is
 

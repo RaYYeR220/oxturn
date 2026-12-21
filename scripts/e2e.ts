@@ -72,11 +72,11 @@ async function main() {
   for (const p of players) {
     const ata = getAssociatedTokenAddressSync(ox.usdcMint, p.publicKey);
     const bal = await base.getTokenAccountBalance(ata).catch(() => null);
-    if (!bal || BigInt(bal.value.amount) < 2n * SEAT_PRICE) {
+    if (!bal || BigInt(bal.value.amount) < (NET_NAME === "mainnet" ? SEAT_PRICE + SEAT_PRICE / 40n : 2n * SEAT_PRICE)) {
       fund.push(
         createAssociatedTokenAccountIdempotentInstruction(house.publicKey, ata, p.publicKey, ox.usdcMint),
         NET_NAME === "mainnet"
-          ? createTransferInstruction(getAssociatedTokenAddressSync(ox.usdcMint, house.publicKey), ata, house.publicKey, 2n * SEAT_PRICE + SEAT_PRICE / 10n)
+          ? createTransferInstruction(getAssociatedTokenAddressSync(ox.usdcMint, house.publicKey), ata, house.publicKey, SEAT_PRICE + SEAT_PRICE / 40n + 1_000n)
           : createMintToInstruction(ox.usdcMint, ata, house.publicKey, 50_000_000n),
       );
     }

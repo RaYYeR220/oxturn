@@ -5,7 +5,7 @@
  */
 import { VersionedTransaction } from "@solana/web3.js";
 import { sendRaw } from "@oxturn/sdk";
-import { MAINNET_MINTS } from "./setup-mainnet.ts";
+import { MAINNET_MINTS } from "./mainnet-catalogue.ts";
 import { NET_NAME, baseConnection, loadKeypair, log, sleep } from "./lib.ts";
 
 if (NET_NAME !== "mainnet") throw new Error("run with NETWORK=mainnet");

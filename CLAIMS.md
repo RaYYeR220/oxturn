@@ -6,6 +6,7 @@ Tiers: **REPRODUCIBLE** (re-run a script in this repo) · **VERIFIED-LIVE** (a l
 
 | Claim | Tier | Evidence | Reproduce |
 |---|---|---|---|
+| The same program runs on mainnet with real money: a full night with real USDC seats, a pack of real tokens, VRF in the mainnet private rollup, the referee crank, delivery and close, re-derived from its seed | VERIFIED-LIVE | [PROOF-mainnet.md](PROOF-mainnet.md), [results/e2e-mainnet.json](results/e2e-mainnet.json) | `NETWORK=mainnet SEAT_PRICE=250000 npx tsx scripts/e2e.ts` (spends real money) |
 | Each seat is paid by a MagicBlock private payment with a 2.5% platform fee to the fee vault | VERIFIED-LIVE | [PROOF.md](PROOF.md) § Eight seats | `npx tsx scripts/e2e.ts` |
 | The pack and seat order come from VRF requested inside the private rollup when the 8th seat sells | VERIFIED-LIVE | `take_seat` requests randomness; `on_rip` callback; [PROOF.md](PROOF.md) | `scripts/e2e.ts` |
 | Nobody, the House included, can read the sealed pack before it rips or a slab before it's picked | VERIFIED-LIVE | the seal's permission has no members; outsider read in [results/e2e-latest.json](results/e2e-latest.json) `sealHiddenFromOutsiders` | `scripts/e2e.ts` |
@@ -25,5 +26,5 @@ Tiers: **REPRODUCIBLE** (re-run a script in this repo) · **VERIFIED-LIVE** (a l
 - That the draft raises your average return. It doesn't: 92% of the seat price on average, the same as a solo pack.
 - That every draft position is equal after the rip. Seats 7–8 rarely see the Chase when everyone reads the slabs; only the VRF-drawn order makes it fair before the rip.
 - That the enclave can't be peeked into. The commitment proves the slabs never changed, not that nobody saw them; secrecy rests on Intel TDX.
-- That devnet cards are worth money. They are twins priced by real feeds ([MOCKS.md](MOCKS.md)).
+- That devnet cards are worth money. They are twins priced by real feeds ([MOCKS.md](MOCKS.md)). Mainnet cards are real tokens, but mainnet has had one proof night, not public play.
 - That the referee crank can't stall. If MagicBlock's public cranker doesn't show up, anyone can make the timed-out pick after a 10-second grace period.

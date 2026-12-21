@@ -14,4 +14,6 @@
 | The 20,000-night eval | **simulation** | Same `deal()` as the program, deterministic seeds, prices fixed at Dec 20. |
 | Hero animation on the landing page | **real replay** | Replays the latest closed table from the House's record (its seats, its 24 cards at their deal values, the pick order, the slabs, the Chase), compressed to about 30 seconds; the time shown per pick is the gap between picks. If the House can't be reached it falls back to an example night labelled "Example night · prices illustrative". |
 
+On **mainnet** the same program ran a proof night with nothing simulated: real USDC for the seats, real cbBTC, Wormhole ETH, BONK and JUP in the pack ([PROOF-mainnet.md](PROOF-mainnet.md)).
+
 Nothing in the app is mocked: every table, card, pick, balance and stat comes from the chain or the House service's record of chain events.
